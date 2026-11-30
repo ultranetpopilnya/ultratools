@@ -1342,6 +1342,48 @@ body .stepper-btn:active {
     to   { opacity: 1; transform: rotate(0) scale(1); }
 }
 
+/* Режим: Реєстрація (.is-reg) — Бірюзовий */
+.config-onu-mode-btn.is-reg {
+    --btn-inv-bg: #1f7a8c;
+    --btn-inv-bg-hover: #268ca0;
+    --btn-inv-bg-active: #2f9eb3;
+    --btn-inv-text: #ffffff;
+    --btn-inv-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+body.dark .config-onu-mode-btn.is-reg {
+    --btn-inv-bg: #21616e;
+    --btn-inv-bg-hover: #297585;
+    --btn-inv-bg-active: #328a9c;
+    --btn-inv-text: #f1f5f9;
+    --btn-inv-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
+/* Режим: Заміна (.is-switch) — Фіолетовий */
+.config-onu-mode-btn.is-switch {
+    --btn-inv-bg: #6f52a8;
+    --btn-inv-bg-hover: #7d5eb8;
+    --btn-inv-bg-active: #8c6dc7;
+    --btn-inv-text: #ffffff;
+    --btn-inv-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+body.dark .config-onu-mode-btn.is-switch {
+    --btn-inv-bg: #574182;
+    --btn-inv-bg-hover: #664d96;
+    --btn-inv-bg-active: #7559ab;
+    --btn-inv-text: #f1f5f9;
+    --btn-inv-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
 /* ================================================================
    5. ПЕРЕМИКАЧ ОБЛАДНАННЯ (GPON / EPON / BDCOM / MX80)
    ================================================================ */
@@ -4611,6 +4653,10 @@ body.dark .variant-badge {
     white-space: nowrap;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+}
+
+.config-onu-mode-btn {
+    min-width: 95px;
 }
 
 .config-clear-fields-btn i,
