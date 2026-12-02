@@ -130,7 +130,7 @@ select {
     --glass-shadow-input:
     inset 0 3px 8px rgba(0, 0, 0, 0.03), 
     inset 0 1px 2px rgba(0, 0, 0, 0.02);
-    --glass-shadow-input-focus: inset 0 1px 2px rgba(0, 0, 0, 0.03), 0 0 0 3px rgba(0, 0, 0, 0.04), 0 4px 15px rgba(0, 0, 0, 0.08);    
+    --glass-shadow-input-focus: inset 0 1px 2px rgba(0, 0, 0, 0.03), 0 0 0 3px rgba(79, 109, 245, 0.18), 0 4px 15px rgba(0, 0, 0, 0.08);    
     
     --content-card-shadow:
         inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
@@ -619,7 +619,7 @@ body.dark .content-card {
     z-index: 1; 
 }
 
-/* Універсальні інпути та їх світіння при фокусі */
+/* Універсальні інпути */
 input, textarea, select, .date-input-group input, #fullNameInput {
     border: 1px solid var(--input-border-color);
     background-color: var(--input-bg-color);
@@ -627,16 +627,52 @@ input, textarea, select, .date-input-group input, #fullNameInput {
     font-family: inherit;
 }
 
+/* ================================================================
+   ЄДИНИЙ СТАНДАРТ ФОКУСУ (ПОЛЯ ВВОДУ + КНОПКИ)
+   ================================================================ */
+/* 1. Поля вводу, селекти та їх обгортки */
 .speed-dropdown.open .speed-dropdown-toggle,
+.speed-field:has(.speed-dropdown.open),
 input:focus:not([type="button"]):not([type="submit"]),
+.login-generator-container textarea:focus,
+#qn-input:focus,
 textarea:focus,
 select:focus,
-.textarea-wrapper:focus,
-.date-input-group input:focus {
+.template-field-group .textarea-wrapper:focus-within,
+.textarea-wrapper:focus-within {
     border-color: var(--input-focus-border-color) !important;
     box-shadow: var(--glass-shadow-input-focus);
     transition: box-shadow 0.3s ease, border-color 0.3s ease;
     outline: none;
+}
+
+/* Внутрішній textarea шаблонів не дублює тінь усередині .textarea-wrapper */
+.template-field-group .highlighting-container textarea:focus {
+    box-shadow: none !important;
+}
+
+/* 2. Усі кнопки, вкладки та посилання (кільце лише для клавіатури :focus-visible) */
+button:focus,
+a:focus,
+[role="button"]:focus {
+    outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+    outline: 2px solid var(--primary-accent-color);
+    outline-offset: 2px;
+}
+
+/* 3. Елементи з overflow: hidden — кільце всередині, щоб краї не обрізались */
+.tab-button:focus-visible,
+.history-toggle-btn:focus-visible,
+.c-btn:focus-visible,
+.stepper-btn:focus-visible,
+.speed-field .btn-replace-speed:focus-visible,
+.speed-field .speed-dropdown-toggle:focus-visible {
+    outline-offset: -2px;
 }
 
 /* Універсальний клас для PNG, які замінюють емодзі */
@@ -689,10 +725,6 @@ select:focus,
     --btn-solid-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.90),
         0 1px 2px rgba(49, 70, 150, 0.08);
-
-    /* Зовнішнє кільце */
-    --btn-ring-width: 1px;
-    --btn-ring-offset: 1px;
 
         /* Увімкнений стан: інверсія (світла тема — темна кнопка) */
     --btn-inv-bg:        #3f4b5e;
@@ -796,15 +828,11 @@ body :is(
     font-weight: 500;
     box-shadow: var(--btn-solid-shadow);
 
-    outline: var(--btn-ring-width) solid transparent;
-    outline-offset: var(--btn-ring-offset);
-
     transition:
         background-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         border-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1),
-        color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
-        outline-color var(--btn-ring-speed) ease;
+        color 0.22s cubic-bezier(0.4, 0, 0.2, 1)
 }
 
 /* Текст всередині Google-пігулки та фіксовані іконки кнопок */
@@ -1811,11 +1839,6 @@ body.dark .tab-button.active {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.06);
 }
 
-.tab-button:focus-visible {
-    outline: 2px solid var(--primary-accent-color);
-    outline-offset: -2px;
-}
-
 /* tab button — ховер */
 .tab-button:hover:not(.active) {
     color: var(--inactive-text);
@@ -2763,8 +2786,6 @@ body.dark .actions-block-title::after {
     margin-bottom: 16px;
     background-color: var(--input-bg-color);
 
-    outline: none;
-
     box-shadow: var(--glass-shadow-input);
     transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
@@ -2946,7 +2967,6 @@ body.dark .login-generator-container .result-type-badge {
     font-size: 16px;
     line-height: 20px;
     letter-spacing: 0.2px;
-    outline: none;
     transition: color 0.2s ease;
     transform: translateZ(0);
     backface-visibility: hidden;
@@ -3810,12 +3830,6 @@ body.dark .template-drag-placeholder {
     user-select: text;         /* Стандартний синтаксис */
 }
 
-/* Світла тема: підсвічуємо синім ТІЛЬКИ активне поле вводу */
-.template-field-group .template-name-input:focus,
-.template-field-group .textarea-wrapper:focus-within {
-    border-color: var(--primary-accent-color) !important;
-}
-
 /* === СТИЛІ ДЛЯ НОВОЇ ФУНКЦІЇ ПІДСВІТКИ СЛІВ === */
 .highlighting-container {
     position: relative;
@@ -4065,11 +4079,6 @@ body.dark .line-marker {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.speed-field:has(.speed-dropdown.open) {
-    border-color: var(--input-focus-border-color);
-    box-shadow: var(--glass-shadow-input-focus);
-}
-
 .speed-dropdown-value {
     flex: 0 0 auto;
     white-space: nowrap;
@@ -4099,7 +4108,6 @@ body.dark .line-marker {
     background-color: var(--btn-solid-bg);
     color: var(--btn-solid-text);
     cursor: pointer;
-    outline: none;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -4160,7 +4168,6 @@ body.dark .line-marker {
     color: var(--text-color);
     font-size: 13px;
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.03);
-    outline: none;
     font-family: inherit;
 
     transition: box-shadow 0.3s ease, border-color 0.3s ease;
@@ -4321,7 +4328,6 @@ body.dark .line-marker {
     color: var(--text-color);
     
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
-    outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
     min-width: 0; 
 }
@@ -4587,7 +4593,6 @@ body.dark .variant-badge {
     display: flex;
     align-items: center;
     justify-content: center;
-    outline: none;
 }
 
 .config-login-regen-btn i,
@@ -4987,12 +4992,6 @@ body.dark .date-calculator-container .date-input-group input[type="time"] {
     font-weight: normal;
 }
 
-/* date calculator container — ховер */
-.date-calculator-container .date-input-group input[type="date"]:focus,
-.date-calculator-container .date-input-group input[type="time"]:focus { 
-    outline: none;
-}
-
 .date-calculator-container #result-section {
     margin-top: 0px;
     padding: 0;
@@ -5198,15 +5197,6 @@ body.dark .date-calculator-container #result-section h2 {
 
 #auto-reset-button .reset-toggle-text {
     color: inherit;
-}
-
-#auto-reset-button:focus-visible {
-    outline: 2px solid var(--primary-accent-color);
-    outline-offset: 2px;
-}
-
-body.dark #auto-reset-button:focus-visible {
-    outline-color: var(--secondary-accent-color, #ff9800);
 }
 
 #auto-reset-button:disabled {
@@ -6236,9 +6226,6 @@ body.dark .qn-header { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
     font-family: inherit;
     font-size: 13px;
     line-height: 1.4;
-    outline: none;
-    
-    /* Сучасний стиль інпуту */
     background: rgba(0, 0, 0, 0.03); 
     border: 1px solid rgba(0, 0, 0, 0.08);
     color: var(--text-color);
