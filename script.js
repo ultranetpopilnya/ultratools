@@ -22,6 +22,7 @@ db.enablePersistence({ synchronizeTabs: true })
   .catch(function(err) {
       console.warn("Помилка активації офлайн режиму Firebase:", err);
   });
+  
 
 let currentUser = null;
 let authStateResolved = false; 
@@ -577,6 +578,11 @@ window.changeDeviceType = function(event, deviceName) {
                 requestAnimationFrame(() => {
                     updateSegmentIndicator(document.querySelector('.segmented-control'), false);
                 });
+
+                if (tabId === 'text-templates') {
+                activeContent.querySelectorAll('.template-config-bar.active .config-olt-select')
+                    .forEach(el => el._refreshScroll?.());
+            }
             }
         }
         if (activeButton) {
@@ -2551,6 +2557,8 @@ if (!isDeleting) {
             if (!loginInput.value && lastGeneratedLogin) {
                 loginInput.value = lastGeneratedLogin;
             }
+
+            configPanel.querySelector('.config-olt-select')?._refreshScroll?.();
         }
         
         fieldGroup.dataset.updatedAt = Date.now();
@@ -4576,9 +4584,9 @@ if (initialTab === 'gpon-commands') {
     const rand = (min, max) => Math.random() * (max - min) + min;
 
     function getFlakeCount() {
-        if (window.innerWidth < 800) return 20;
-        if (window.innerHeight <= 800) return 30;
-        return 45;
+        if (window.innerWidth < 800) return 16;
+        if (window.innerHeight <= 800) return 22;
+        return 32;
     }
 
     function createSnowflakes() {
@@ -6067,6 +6075,12 @@ function enableOltAutoScroll(input) {
     let isFocused = false;
     let dir = 1;
 
+    const isVisible = () =>
+        document.visibilityState === 'visible' &&
+        input.isConnected &&
+        !!input.closest('.container.active') &&
+        !!input.closest('.template-config-bar.active');
+
     const stop = () => {
         if (timer) { clearInterval(timer); timer = null; }
         if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
@@ -6075,7 +6089,7 @@ function enableOltAutoScroll(input) {
     const getMax = () => input.scrollWidth - input.clientWidth;
 
     const tick = () => {
-        if (!input.isConnected) { stop(); return; }
+        if (!isVisible()) { stop(); return; }
         if (isHovered || isFocused) return;
 
         const max = getMax();
@@ -6087,7 +6101,6 @@ function enableOltAutoScroll(input) {
 
         input.scrollLeft += dir;
 
-        // Дійшли до краю — пауза і розворот
         if ((dir === 1 && input.scrollLeft >= max) || (dir === -1 && input.scrollLeft <= 0)) {
             if (timer) { clearInterval(timer); timer = null; }
             pauseTimer = setTimeout(() => {
@@ -6099,7 +6112,7 @@ function enableOltAutoScroll(input) {
     };
 
     const resume = () => {
-        if (isHovered || isFocused || !input.isConnected) return;
+        if (isHovered || isFocused || !isVisible()) { stop(); return; }
 
         if (getMax() <= 2) {
             input.scrollLeft = 0;
@@ -6107,7 +6120,6 @@ function enableOltAutoScroll(input) {
             return;
         }
 
-        // Захист від дублювання інтервалів
         if (timer) clearInterval(timer);
         timer = setInterval(tick, 25);
     };
@@ -6116,6 +6128,7 @@ function enableOltAutoScroll(input) {
         stop();
         input.scrollLeft = 0;
         dir = 1;
+        if (!isVisible()) return;
         pauseTimer = setTimeout(() => {
             pauseTimer = null;
             resume();
