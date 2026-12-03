@@ -375,8 +375,6 @@ color-scheme: dark;
     margin: 5px 0;
 }
 
-
-
 *, *::before, *::after {
     box-sizing: border-box;
 }
@@ -3680,7 +3678,7 @@ body.dark .fancy-divider {
     align-items: flex-start;
     gap: 6px;
     width: 100%;
-    padding: 14px 0 150px 14px;
+    padding: 12px 0 150px 0px;
 }
 
 #templates-grid-wrapper .template-field-group .highlighting-container textarea,
