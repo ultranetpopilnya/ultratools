@@ -3565,7 +3565,6 @@ body.dark #sync-time-display.sync-success i {
     transform: scale(1);
     transform-origin: 50% 50%;
     pointer-events: none;
-    will-change: transform, opacity;
 }
 
 /* Зелений: спокійне «дихання» */
@@ -6468,11 +6467,9 @@ body.holiday-mode #snow-container {
     font-size: 1em;
     font-family: Arial, sans-serif; /* Для коректного відображення символів */
     user-select: none;
-    will-change: transform; /* Оптимізація для GPU */
     animation-name: fall, sway;
     animation-timing-function: linear, ease-in-out;
     animation-iteration-count: infinite, infinite;
-    animation-play-state: running, running;
 }
 
 /* Анімація падіння */
@@ -6557,7 +6554,7 @@ body.holiday-mode::after {
 }
 
 body.dark.holiday-mode::after {
-    filter: brightness(1.15) drop-shadow(0 0 6px rgba(255, 255, 255, 0.05));
+    filter: brightness(1.15);
 }
 
 /* === СВЯТКОВЕ ТЛО (світла тема) === */
@@ -6589,13 +6586,11 @@ body.holiday-mode .page-title {
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
-    transition: all 0.5s ease;
+    transition: color 0.5s ease;
 
     /* Вимкнено: глибокий приглушений колір без бляклої прозорості */
-    --bulb-off-opacity: 0.88;
-    --bulb-off-filter: saturate(0.45) brightness(0.74);
-    --bulb-off-shadow: none;
-    --breathe-off-opacity: 0.88;
+--bulb-off-opacity: 0.4;
+--breathe-off-opacity: 0.5;
 
     /* Увімкнено: яскраве чисте світло + м'який ореол */
     --bulb-on-opacity: 1;
@@ -6608,8 +6603,6 @@ body.holiday-mode .page-title {
 /* 2. НАЛАШТУВАННЯ ДЛЯ ТЕМНОЇ ТЕМИ (З БІЛИМ НЕОНОВИМ ЯДРОМ) */
 body.dark.holiday-mode .page-title {
     --bulb-off-opacity: 0.32;
-    --bulb-off-filter: none;
-    --bulb-off-shadow: 0 0 3px currentColor;
     --breathe-off-opacity: 0.6;
 
     --bulb-on-opacity: 1;
@@ -6629,46 +6622,17 @@ body.holiday-mode .page-title span {
 }
 
 /* === АНІМАЦІЇ (ЧИСТА ХВИЛЯ I → S → P → S → I, 3.6 СЕКУНДИ) === */
-/* Для I та P */
 @keyframes soft-side {
-    0%, 100% {
-        opacity: var(--bulb-on-opacity);
-        filter: var(--bulb-on-filter);
-        text-shadow: var(--bulb-on-shadow);
-    }
-    25%, 75% {
-        opacity: var(--bulb-off-opacity);
-        filter: var(--bulb-off-filter);
-        text-shadow: var(--bulb-off-shadow);
-    }
+    0%, 100% { opacity: var(--bulb-on-opacity); }
+    25%, 75% { opacity: var(--bulb-off-opacity); }
 }
-
-/* Для S */
 @keyframes soft-center {
-    0%, 50%, 100% {
-        opacity: var(--bulb-off-opacity);
-        filter: var(--bulb-off-filter);
-        text-shadow: var(--bulb-off-shadow);
-    }
-    25%, 75% {
-        opacity: var(--bulb-on-opacity);
-        filter: var(--bulb-on-filter);
-        text-shadow: var(--bulb-on-shadow);
-    }
+    0%, 50%, 100% { opacity: var(--bulb-off-opacity); }
+    25%, 75%      { opacity: var(--bulb-on-opacity); }
 }
-
-/* Для Ультранет */
 @keyframes soft-breathe {
-    0%, 100% {
-        opacity: var(--breathe-off-opacity);
-        filter: var(--bulb-off-filter);
-        text-shadow: var(--bulb-off-shadow);
-    }
-    50% {
-        opacity: 1;
-        filter: var(--bulb-on-filter);
-        text-shadow: var(--bulb-on-shadow);
-    }
+    0%, 100% { opacity: var(--breathe-off-opacity); }
+    50%      { opacity: 1; }
 }
 
 /* === КОЛЬОРИ === */
@@ -6709,6 +6673,11 @@ body.holiday-mode .page-title .isp-e-color-p {
 body.holiday-mode .page-title .isp-e-color-s {
     animation: soft-center 3.6s infinite ease-in-out;
     animation-delay: 0s;
+}
+
+body.holiday-paused .snowflake,
+body.holiday-paused .page-title span {
+    animation-play-state: paused !important;
 }
 
 /* ================================================================

@@ -4661,6 +4661,23 @@ if (initialTab === 'gpon-commands') {
     });
 })();
 
+(function () {
+    const IDLE_MS = 60000;
+    let idleTimer;
+    const setPaused = (p) => document.body.classList.toggle('holiday-paused', p);
+    const wake = () => {
+        setPaused(false);
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => setPaused(true), IDLE_MS);
+    };
+    window.addEventListener('blur', () => setPaused(true));
+    window.addEventListener('focus', wake);
+    document.addEventListener('visibilitychange', () => document.hidden ? setPaused(true) : wake());
+    ['mousemove', 'keydown', 'pointerdown', 'wheel'].forEach(e =>
+        window.addEventListener(e, wake, { passive: true }));
+    wake();
+})();
+
 // === Святкові прикраси: ялинка + шапка зі звуком ===
 (function () {
     // Налаштування для кожного елемента:
@@ -4818,7 +4835,7 @@ if (initialTab === 'gpon-commands') {
         // Також перевіряємо при зміні розміру вікна або додаванні шаблонів
         window.addEventListener('resize', checkScrollButtons);
         // Запускаємо перевірку періодично (на випадок зміни контенту JS-ом)
-        setInterval(checkScrollButtons, 1000);
+        setInterval(() => { if (!document.hidden) checkScrollButtons(); }, 1000);
 
         let scrollAnimationId = null;
 
@@ -6068,12 +6085,15 @@ function enableOltAutoScroll(input) {
     if (!input || input._autoScrollInit) return;
     input._autoScrollInit = true;
 
-    let timer = null;
+    let timer = null;          // ЗМІНЕНО: тепер id від requestAnimationFrame
     let pauseTimer = null;
     let resizeDebounce = null;
     let isHovered = false;
     let isFocused = false;
     let dir = 1;
+    let lastTs = 0;            // ДОДАНО
+    let pos = 0;               // ДОДАНО
+    const SPEED = 40;          // ДОДАНО: px/с (як було: 1px кожні 25 мс)
 
     const isVisible = () =>
         document.visibilityState === 'visible' &&
@@ -6081,14 +6101,17 @@ function enableOltAutoScroll(input) {
         !!input.closest('.container.active') &&
         !!input.closest('.template-config-bar.active');
 
+    // ЗМІНЕНО: cancelAnimationFrame замість clearInterval
     const stop = () => {
-        if (timer) { clearInterval(timer); timer = null; }
+        if (timer) { cancelAnimationFrame(timer); timer = null; }
         if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
     };
 
     const getMax = () => input.scrollWidth - input.clientWidth;
 
-    const tick = () => {
+    // ЗМІНЕНО: рух за часом (rAF) замість setInterval(tick, 25)
+    const tick = (ts) => {
+        timer = null;
         if (!isVisible()) { stop(); return; }
         if (isHovered || isFocused) return;
 
@@ -6099,18 +6122,24 @@ function enableOltAutoScroll(input) {
             return;
         }
 
-        input.scrollLeft += dir;
+        const dt = Math.max(0, Math.min(ts - lastTs, 50)); // захист від стрибка після паузи
+        lastTs = ts;
+        pos = Math.max(0, Math.min(max, pos + dir * SPEED * dt / 1000));
+        input.scrollLeft = pos;
 
-        if ((dir === 1 && input.scrollLeft >= max) || (dir === -1 && input.scrollLeft <= 0)) {
-            if (timer) { clearInterval(timer); timer = null; }
+        if ((dir === 1 && pos >= max) || (dir === -1 && pos <= 0)) {
             pauseTimer = setTimeout(() => {
                 pauseTimer = null;
                 dir = -dir;
                 resume();
             }, 1200);
+            return;
         }
+
+        timer = requestAnimationFrame(tick);
     };
 
+    // ЗМІНЕНО: запускає rAF-цикл
     const resume = () => {
         if (isHovered || isFocused || !isVisible()) { stop(); return; }
 
@@ -6120,8 +6149,10 @@ function enableOltAutoScroll(input) {
             return;
         }
 
-        if (timer) clearInterval(timer);
-        timer = setInterval(tick, 25);
+        if (timer) cancelAnimationFrame(timer);
+        pos = input.scrollLeft;
+        lastTs = performance.now();
+        timer = requestAnimationFrame(tick);
     };
 
     const restart = (delay = 400) => {
