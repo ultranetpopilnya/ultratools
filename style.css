@@ -5079,6 +5079,7 @@ body.dark .date-calculator-container #result-section h2 {
     font-family: inherit;
     font-size: 14px;
     letter-spacing: 0.1px;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -5112,6 +5113,7 @@ body.dark .date-calculator-container #result-section h2 {
     font-family: inherit;
     font-size: 14px;
     letter-spacing: 0.1px;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -5122,10 +5124,12 @@ body.dark .date-calculator-container #result-section h2 {
 
 .month-stepper--compact {
     width: auto;
-    flex: 0 0 auto;
+    flex: 1;
+    min-width: 0;
 }
+
 .month-stepper--compact .stepper-btn {
-    flex: 0 0 auto;
+    flex: 1;
 }
 
 .stepper-btn:not(:last-child)::after {
@@ -5139,7 +5143,14 @@ body.dark .date-calculator-container #result-section h2 {
     z-index: 1;
 }
 
-.quick-add-row { display: flex; gap: var(--btn-gap); flex-wrap: wrap; justify-content: center; align-items: center; width: 100%; }
+.quick-add-row {
+    display: flex;
+    gap: var(--btn-gap);
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
 
 .actions-floor {
     display: flex;
@@ -5163,10 +5174,12 @@ body.dark .date-calculator-container #result-section h2 {
 
 #auto-reset-button {
     display: inline-flex;
+    flex: 1;
+    min-width: 0;
     align-items: center;
     justify-content: center;
     height: 30px;
-    padding: 0 12px 0 3px;
+    padding: 0 12px;
     box-sizing: border-box;
     border-radius: 999px;
     font-family: inherit;
@@ -5181,8 +5194,19 @@ body.dark .date-calculator-container #result-section h2 {
 }
 
 #auto-reset-button .timer-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 14px;
+    line-height: 1;
     z-index: 2;
+    transform-origin: 50% 50%;
+}
+
+#auto-reset-button .timer-icon::before {
+    display: block;
+    line-height: 1;
 }
 
 #auto-reset-button.timer-running .progress-ring-fg {
@@ -5203,25 +5227,29 @@ body.dark .date-calculator-container #result-section h2 {
     box-shadow: none;
 }
 
-/* Обгортка таймера */
 .timer-wrapper {
     position: relative;
     width: 26px;
     height: 26px;
+    flex-shrink: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-right: 6px; 
+    margin-right: 6px;
 }
 
-/* --- SVG АНІМАЦІЯ КІЛЬЦЯ --- */
 .progress-ring {
     position: absolute;
-    top: 0; left: 0;
+    top: 0;
+    left: 0;
+    width: 26px;
+    height: 26px;
+    display: block;
     transform: rotate(-90deg);
     pointer-events: none;
     z-index: 1;
 }
+
 .progress-ring circle {
     fill: transparent;
     stroke-width: 2px;
