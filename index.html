@@ -295,56 +295,52 @@
                 </div>
 
                     <div class="calculator-actions-block">
-                        <div class="actions-block-title">
+    <div class="actions-block-title">
         <img src="images/control_knobs_3d.png" class="emoji-png" alt="settings">Керування датами і часом
-                       </div>
-    
-    <!-- 2. Обгортаємо всі ваші кнопки таймера/скидання у цей контейнер -->
-    <div class="actions-block-buttons calc-buttons-center">
-                        <div class="actions-floor">
-                            <button id="set-start-now-btn" class="calc-action-button" title="Встановити початкову дату на сьогодні">
-    <i class="fa-solid fa-calendar-check"></i> <span>Поточна дата</span>
-</button>
-<button id="set-end-time-now-btn" class="calc-action-button" title="Встановити кінцевий час на поточний">
-    <i class="fa-regular fa-clock"></i> <span>Поточний час</span>
-</button>
-                        </div>
-                        
-                        <div class="actions-floor" style="flex-wrap: wrap; justify-content: center;">
-    <div class="quick-add-container">
-        <!-- Верхні кнопки (місяці та роки) -->
-        <div class="quick-add-row">
-            <div class="month-stepper">
-                <button id="add-6-months-btn" class="stepper-btn" title="Додати 6 місяців">+ 6 міс.</button>
-                <button id="add-7-months-btn" class="stepper-btn" title="Додати 7 місяців">+ 7 міс.</button>
-                <button id="add-1-year-btn" class="stepper-btn" title="Додати 1 рік">+ 1 рік</button>
-            </div>
-        </div>
-        
-        <!-- Нижні кнопки-пігулки (+/- 1 міс) -->
-        <div class="quick-add-row">
-            <div class="month-stepper">
-                <button id="add-month-btn" class="stepper-btn plus" title="Збільшити кінцевий період на 1 місяць">+ 1 міс.</button>
-                <button id="sub-month-btn" class="stepper-btn minus" title="Зменшити кінцевий період на 1 місяць">− 1 міс.</button>
-            </div>
-        </div>
     </div>
 
-    <!-- Кнопка автоскидання (повністю керується вашим CSS) -->
-    <div class="reset-toggle-container">
-        <button id="auto-reset-button" title="Увімкнути/вимкнути автоскидання">
-            <div class="timer-wrapper">
-                <svg class="progress-ring" width="26" height="26">
-                    <circle class="progress-ring-bg" cx="13" cy="13" r="11"></circle>
-                    <circle class="progress-ring-fg" cx="13" cy="13" r="11"></circle>
-                </svg>
-                <i class="fa-solid fa-stopwatch timer-icon"></i>
+    <div class="actions-block-buttons calc-buttons-center">
+        <div class="actions-floor">
+            <button id="set-start-now-btn" class="calc-action-button" title="Встановити початкову дату на сьогодні">
+                <i class="fa-solid fa-calendar-check"></i> <span>Поточна дата</span>
+            </button>
+            <button id="set-end-time-now-btn" class="calc-action-button" title="Встановити кінцевий час на поточний">
+                <i class="fa-regular fa-clock"></i> <span>Поточний час</span>
+            </button>
+        </div>
+
+        <div class="actions-floor" style="flex-wrap: wrap; justify-content: center;">
+            <div class="quick-add-container">
+                <!-- Верхні кнопки (місяці та роки) -->
+                <div class="quick-add-row">
+                    <div class="month-stepper">
+                        <button id="add-6-months-btn" class="stepper-btn" title="Додати 6 місяців">+ 6 міс.</button>
+                        <button id="add-7-months-btn" class="stepper-btn" title="Додати 7 місяців">+ 7 міс.</button>
+                        <button id="add-1-year-btn" class="stepper-btn" title="Додати 1 рік">+ 1 рік</button>
+                    </div>
+                </div>
+
+                <!-- Нижній рядок: +/- 1 міс та автоскидання поруч -->
+                <div class="quick-add-row">
+                    <div class="month-stepper month-stepper--compact">
+                        <button id="add-month-btn" class="stepper-btn plus" title="Збільшити кінцевий період на 1 місяць">+ 1 міс.</button>
+                        <button id="sub-month-btn" class="stepper-btn minus" title="Зменшити кінцевий період на 1 місяць">− 1 міс.</button>
+                    </div>
+
+                    <button id="auto-reset-button" title="Увімкнути/вимкнути автоскидання">
+                        <div class="timer-wrapper">
+                            <svg class="progress-ring" width="26" height="26">
+                                <circle class="progress-ring-bg" cx="13" cy="13" r="11"></circle>
+                                <circle class="progress-ring-fg" cx="13" cy="13" r="11"></circle>
+                            </svg>
+                            <i class="fa-solid fa-stopwatch timer-icon"></i>
+                        </div>
+                        <span class="reset-toggle-text">Автоскидання</span>
+                    </button>
+                </div>
             </div>
-            <span class="reset-toggle-text">Автоскидання часу та дати</span>
-        </button>
+        </div>
     </div>
-</div>
-</div>
 </div> <!-- ВАЖЛИВО: цей тег закриває calculator-actions-block -->
 
                     <div id="result-section">

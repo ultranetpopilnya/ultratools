@@ -228,9 +228,9 @@ color-scheme: dark;
     --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.28);
     --shadow-float: 0 20px 60px rgba(0, 0, 0, 0.42), 0 4px 16px rgba(0, 0, 0, 0.24);
     
-    --glass-shadow-outer: 
-    0 6px 20px rgba(0, 0, 0, 0.13),  
-    0 2px 6px rgba(0, 0, 0, 0.07),   
+    --glass-shadow-outer:
+    0 1px 3px rgba(0, 0, 0, 0.30),
+    0 8px 24px rgba(0, 0, 0, 0.05),
     inset 0 1px 1px rgba(255, 255, 255, 0.06);
     
     --glass-shadow-inner: 
@@ -5104,7 +5104,7 @@ body.dark .date-calculator-container #result-section h2 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0 6px;
+    padding: 0 12px;
     background-color: transparent;
     border: none;
     border-radius: 0;
@@ -5119,6 +5119,14 @@ body.dark .date-calculator-container #result-section h2 {
 
 .stepper-btn:first-child { border-radius: 999px 0 0 999px; }
 .stepper-btn:last-child  { border-radius: 0 999px 999px 0; }
+
+.month-stepper--compact {
+    width: auto;
+    flex: 0 0 auto;
+}
+.month-stepper--compact .stepper-btn {
+    flex: 0 0 auto;
+}
 
 .stepper-btn:not(:last-child)::after {
     content: '';
@@ -5145,12 +5153,6 @@ body.dark .date-calculator-container #result-section h2 {
 /* =========================================================
    --- 4. КНОПКА-ТУМБЛЕР АВТОСКИДАННЯ З ТАЙМЕРОМ ---
    ========================================================= */
-.reset-toggle-container {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-}
-
 /* reset toggle text */
 .reset-toggle-text {
     font-size: inherit;
