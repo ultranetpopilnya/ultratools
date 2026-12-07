@@ -5195,6 +5195,7 @@ body.dark .date-calculator-container #result-section h2 {
 
 #auto-reset-button .timer-icon {
     position: relative;
+    right: 0.5px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
