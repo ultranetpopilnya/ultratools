@@ -5005,15 +5005,16 @@ body.dark .date-calculator-container .date-input-group input[type="time"] {
     padding: 10px 12px;
     font-size: 1.2em;
     font-weight: 600;
+    line-height: 1.2;
     background-color: rgba(0, 123, 255, 0.1);
     color: var(--primary-accent-color);
     border-bottom: 1px solid rgba(79, 109, 245, 0.15);
 }
 
 .date-calculator-container #result-section #result-display {
-    padding: 12px;
+    padding: 10px 12px;
     background-color: var(--panel-bg);
-    border-radius: 0px; 
+    border-radius: 0px;
 }
 
 /* Темна тема: date calculator container */
