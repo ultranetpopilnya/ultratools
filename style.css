@@ -2670,7 +2670,7 @@ body.dark .moon-icon {
     display: flex !important;
     flex-direction: column;
     min-height: 0;
-    padding-bottom: 0px;
+    padding-bottom: 36px;
     overflow-y: auto !important;
     scrollbar-gutter: stable both-edges;
 }
@@ -2691,14 +2691,14 @@ body.dark .moon-icon {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 14px;
-    border-radius: 12px; 
-    background-color: var(--panel-bg); 
-    border: 1px solid var(--input-border-color); 
-    width: 90%; 
+    padding: 12px;
+    border-radius: 12px;
+    background-color: var(--panel-bg);
+    border: 1px solid var(--input-border-color);
+    width: calc(100% - 40px);
     box-sizing: border-box;
-    margin: 0 auto 16px auto;
-    box-shadow: var(--glass-shadow-outer); 
+    margin: 0 auto 12px auto;
+    box-shadow: var(--glass-shadow-outer);
 }
 
 /* === Стиль для підпису блоку (з лінією та іконкою) === */
@@ -2732,11 +2732,11 @@ body.dark .actions-block-title::after {
 /* Контейнер для самих кнопок */
 .actions-block-buttons {
     display: flex;
-    flex-direction: row; 
+    flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: 12px; 
-    flex-wrap: wrap; /* Якщо кнопок буде багато, вони гарно перенесуться на новий рядок */
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 /* === КНОПКА ТУМБЛЕР: АВТООЧИЩЕННЯ ЛОГІНІВ === */
@@ -2772,16 +2772,14 @@ body.dark .actions-block-title::after {
 /* 3. Оновлений стиль для поля вводу (Велике і по центру) */
 .login-generator-container textarea {
     display: block;
-    width: 88%;
-    min-height: 100px;              
-    padding: 10px;
+     width: calc(100% - 40px);
+    min-height: 100px;
+    padding: 12px;
     font-size: 1rem;
     border-radius: 12px;
     border: 1px solid var(--input-border-color);
-    resize: none;   
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 16px;
+    resize: none;
+    margin: 0 auto 12px auto;
     background-color: var(--input-bg-color);
 
     box-shadow: var(--glass-shadow-input);
@@ -2807,17 +2805,17 @@ body.dark .actions-block-title::after {
 /* 4. Результати та Історія: рівно по центру */
 .login-generator-container #results-container,
 .login-generator-container .history-section {
-    width: 90%;
+    width: calc(100% - 40px);
     margin-left: auto;
     margin-right: auto;
 }
 
-/* login generator container */
 .login-generator-container .result-group {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px 10px; /* 16px по вертикалі (щоб було місце для бейджа), 10px по горизонталі */
+    gap: 16px 8px; /* 16px по вертикалі лишаємо під верхній бейдж */
     width: 100%;
+    margin-bottom: 12px;
 }
 
 /* Якщо варіант лише один - розтягуємо на всю ширину */
@@ -2827,17 +2825,17 @@ body.dark .actions-block-title::after {
 
 /* --- САМА КАРТКА --- */
 .login-generator-container .result-item {
-    position: relative; 
+    position: relative;
     display: flex;
-    flex-direction: row; 
-    justify-content: space-between; 
+    flex-direction: row;
+    justify-content: space-between;
     align-items: center;
-    padding: 10px 14px; 
-    border: 1px solid var(--input-border-color); 
+    padding: 12px;
+    border: 1px solid var(--input-border-color);
     border-radius: 12px;
-    background-color: var(--panel-bg); 
+    background-color: var(--panel-bg);
     min-height: 48px;
-    margin: 0 0 16px 0;
+    margin: 0;
     box-shadow: var(--glass-shadow-outer);
 }
 
@@ -2845,7 +2843,7 @@ body.dark .actions-block-title::after {
 .login-generator-container .result-type-badge {
     position: absolute;
     top: -9px;
-    left: 14px;
+    left: 12px;
     font-size: 0.65rem;
     text-transform: uppercase;
     font-weight: 800;
@@ -2906,7 +2904,7 @@ body.dark .login-generator-container .result-type-badge {
 }
 
 .login-generator-container .content-card > p {
-    margin-top: 0;
+    margin: 0 0 12px 0;
 }
 
 .result-item.error-item {
@@ -2915,6 +2913,7 @@ body.dark .login-generator-container .result-type-badge {
   text-align: center !important;
   box-sizing: border-box;
   
+  margin-bottom: 12px !important;
   color: #dc3545;
   font-weight: 700;
   font-size: 1rem;
@@ -2932,22 +2931,20 @@ body.dark .login-generator-container .result-type-badge {
    ================================================================ */
 
 .history-section {
-    margin: 0px auto 26px auto;
+    margin: 0 auto;
     flex-shrink: 0;
     background-color: var(--panel-bg);
     border: 1px solid var(--input-border-color);
     border-radius: 12px;
     overflow: hidden;
-
     box-shadow: var(--glass-shadow-outer);
 }
-
 .history-header-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 0 14px;
+    padding: 0 12px;
 }
 
 .history-toggle-btn {
@@ -3045,31 +3042,31 @@ width: var(--btn-ghost-size);
     overflow: hidden;
     opacity: 0;
     transform: translateY(-10px);
-    padding: 0 14px;
-    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
-                opacity 0.3s ease-out, 
-                transform 0.3s ease-out, 
-                padding 0.4s ease-out, 
+    padding: 0 12px;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.3s ease-out,
+                transform 0.3s ease-out,
+                padding 0.4s ease-out,
                 visibility 0.4s;
     border-top: none;
 }
 
 .history-content-wrapper.open {
-    visibility: visible; 
-    max-height: 1000px;  
+    visibility: visible;
+    max-height: 1000px;
     opacity: 1;
     transform: translateY(0);
     width: 100%;
-    padding: 10px 14px;
+    padding: 12px;
     border-top: 1px solid var(--input-border-color);
-    background-color: var(--input-bg-color);            
+    background-color: var(--input-bg-color);
 }
 
 #history-list {
     padding: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px 10px;
+    gap: 8px;
     align-content: start;
 }
 
@@ -3078,8 +3075,8 @@ width: var(--btn-ghost-size);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
-    padding: 10px 10px 10px 14px;
+    gap: 8px;
+    padding: 10px 12px;
     border: 1px solid var(--input-border-color);
     border-radius: 12px;
     background-color: var(--panel-bg);
@@ -4922,7 +4919,7 @@ body.dark .variant-badge {
     flex-grow: 1 !important;
     display: flex !important;
     flex-direction: column;
-    padding-bottom: 30px !important;
+    padding-bottom: 36px !important;
 
     overflow: hidden !important; 
 }
@@ -6795,11 +6792,11 @@ body.holiday-paused .page-title span {
     /* 8. ГЕНЕРАТОР ЛОГІНІВ: компактне поле введення */
     .login-generator-container textarea {
         min-height: 75px !important;
-        margin-bottom: 10px !important;
+        margin-bottom: 12px !important;
     }
 
     .login-actions-block {
-        margin-bottom: 10px !important
+        margin-bottom: 12px !important;
     }
 
     .container.login-generator-container.active .content-card {
