@@ -2703,12 +2703,12 @@ body.dark .moon-icon {
 
 /* === Стиль для підпису блоку (з лінією та іконкою) === */
 .actions-block-title {
+    line-height: 1.2;
     display: flex;
-    align-items: center; /* Вирівнюємо іконку, текст і лінію по центру */
-    
+    align-items: center; 
     font-size: 1em; 
-    font-weight: 700; /* Робимо жирнішим */
-    color: var(--text-color); /* Використовуємо ваш фірмовий синій колір */
+    font-weight: 700; 
+    color: var(--text-color);
     letter-spacing: 0.8px;
     margin-bottom: 0px;
 }
@@ -4900,7 +4900,7 @@ body.dark .variant-badge {
     background-color: var(--panel-bg); 
     border: 1px solid var(--input-border-color);
     border-radius: 12px;
-    padding: 12px;
+    padding: 10px 12px 12px 12px;
     margin: 0;
     box-shadow: var(--glass-shadow-outer); 
 }
@@ -4950,8 +4950,11 @@ body.dark .variant-badge {
     gap: 8px;
 }
 
-/* date calculator container */
 .date-calculator-container .date-input-group label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
     margin-bottom: 0;
     font-size: 1em;
     font-weight: bold;
@@ -5045,7 +5048,7 @@ body.dark .date-calculator-container #result-section h2 {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px;
+    padding: 10px 12px 12px 12px;
     border-radius: 12px; 
     background-color: var(--panel-bg); 
     border: 1px solid var(--input-border-color); 
