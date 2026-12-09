@@ -5069,6 +5069,7 @@ body.dark .date-calculator-container #result-section h2 {
 .calc-action-button {
     display: flex;
     flex: 1;
+     min-width: 0;
     justify-content: center;
     align-items: center;
     gap: 6px;
@@ -5121,6 +5122,15 @@ body.dark .date-calculator-container #result-section h2 {
 
 .stepper-btn:first-child { border-radius: 999px 0 0 999px; }
 .stepper-btn:last-child  { border-radius: 0 999px 999px 0; }
+
+.date-now-stepper .stepper-btn {
+    gap: 6px;
+    padding: 0 8px;
+}
+
+.date-now-stepper .stepper-btn i {
+    font-size: 13px;
+}
 
 .month-stepper--compact {
     width: auto;

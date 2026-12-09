@@ -285,33 +285,43 @@
                         <label for="start-date"><img src="images/calendar_3d.png" class="emoji-png">Початкова дата:</label>
                         <input type="date" id="start-date" name="start-date" onchange="handleInputAndTimer()" required>
                         <input type="time" id="start-time" name="start-time" onchange="handleInputAndTimer()" value="00:00" required>
+
+                        <div class="month-stepper date-now-stepper">
+                            <button type="button" id="set-start-now-btn" class="stepper-btn" title="Встановити початкову дату на сьогодні">
+                                <i class="fa-solid fa-calendar-check"></i><span>Дата</span>
+                            </button>
+                            <button type="button" id="set-start-time-now-btn" class="stepper-btn" title="Встановити початковий час на поточний">
+                                <i class="fa-regular fa-clock"></i><span>Час</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="date-input-group">
                         <label for="end-date"><img src="images/hourglass_done_3d.png" class="emoji-png">Кінцева дата:</label>
                         <input type="date" id="end-date" name="end-date" onchange="handleInputAndTimer()" required>
                         <input type="time" id="end-time" name="end-time" onchange="handleInputAndTimer()" value="00:00" required>
+
+                        <div class="month-stepper date-now-stepper">
+                            <button type="button" id="set-end-now-btn" class="stepper-btn" title="Встановити кінцеву дату на завтра">
+    <i class="fa-solid fa-calendar-check"></i><span>Дата</span>
+</button>
+                            <button type="button" id="set-end-time-now-btn" class="stepper-btn" title="Встановити кінцевий час на поточний">
+                                <i class="fa-regular fa-clock"></i><span>Час</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                     <div class="calculator-actions-block">
     <div class="actions-block-title">
-        <img src="images/control_knobs_3d.png" class="emoji-png" alt="settings">Керування датами і часом
+        <img src="images/control_knobs_3d.png" class="emoji-png" alt="settings">Загальне керування датами
     </div>
 
     <div class="actions-block-buttons calc-buttons-center">
-        <div class="actions-floor">
-            <button id="set-start-now-btn" class="calc-action-button" title="Встановити початкову дату на сьогодні">
-                <i class="fa-solid fa-calendar-check"></i> <span>Поточна дата</span>
-            </button>
-            <button id="set-end-time-now-btn" class="calc-action-button" title="Встановити кінцевий час на поточний">
-                <i class="fa-regular fa-clock"></i> <span>Поточний час</span>
-            </button>
-        </div>
 
         <div class="actions-floor" style="flex-wrap: wrap; justify-content: center;">
             <div class="quick-add-container">
-                <!-- Верхні кнопки (місяці та роки) -->
+                <!-- Верхній рядок: місяці та роки -->
                 <div class="quick-add-row">
                     <div class="month-stepper">
                         <button id="add-6-months-btn" class="stepper-btn" title="Додати 6 місяців">+ 6 міс.</button>
@@ -320,12 +330,19 @@
                     </div>
                 </div>
 
-                <!-- Нижній рядок: +/- 1 міс та автоскидання поруч -->
+                <!-- Середній рядок: +/- 1 міс -->
                 <div class="quick-add-row">
-                    <div class="month-stepper month-stepper--compact">
+                    <div class="month-stepper">
                         <button id="add-month-btn" class="stepper-btn plus" title="Збільшити кінцевий період на 1 місяць">+ 1 міс.</button>
                         <button id="sub-month-btn" class="stepper-btn minus" title="Зменшити кінцевий період на 1 місяць">− 1 міс.</button>
                     </div>
+                </div>
+
+                <!-- Нижній рядок: ручне скидання та автоскидання (рівно 50/50) -->
+                <div class="quick-add-row">
+                    <button id="manual-reset-btn" class="calc-action-button" title="Скинути дату і час до початкових">
+                        <i class="fa-solid fa-rotate-left"></i> <span>Скинути</span>
+                    </button>
 
                     <button id="auto-reset-button" title="Увімкнути/вимкнути автоскидання часу і дати">
                         <div class="timer-wrapper">

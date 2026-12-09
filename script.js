@@ -4404,21 +4404,34 @@ if (btn7m) btn7m.addEventListener('click', () => addDurationToEndDate(7, 0));
 const btn1y = document.getElementById('add-1-year-btn');
 if (btn1y) btn1y.addEventListener('click', () => addDurationToEndDate(0, 1));
 
-const btnStartNow = document.getElementById('set-start-now-btn');
-if (btnStartNow) btnStartNow.addEventListener('click', () => {
-    const now = new Date();
+const btnStartDateNow = document.getElementById('set-start-now-btn');
+if (btnStartDateNow) btnStartDateNow.addEventListener('click', () => {
     const startInput = document.getElementById('start-date');
-    if (startInput) startInput.value = formatDate(now);
-    if (typeof handleInputAndTimer === 'function') handleInputAndTimer();
+    if (startInput) startInput.value = formatDate(new Date());
+    handleInputAndTimer();
 });
 
-const btnEndNow = document.getElementById('set-end-time-now-btn');
-if (btnEndNow) btnEndNow.addEventListener('click', () => {
-    const now = new Date();
-    const timeString = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    const endInput = document.getElementById('end-time');
-    if (endInput) endInput.value = timeString;
-    if (typeof handleInputAndTimer === 'function') handleInputAndTimer();
+const btnStartTimeNow = document.getElementById('set-start-time-now-btn');
+if (btnStartTimeNow) btnStartTimeNow.addEventListener('click', () => {
+    const startTimeInput = document.getElementById('start-time');
+    if (startTimeInput) startTimeInput.value = formatTime(new Date());
+    handleInputAndTimer();
+});
+
+const btnEndDateNow = document.getElementById('set-end-now-btn');
+if (btnEndDateNow) btnEndDateNow.addEventListener('click', () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const endInput = document.getElementById('end-date');
+    if (endInput) endInput.value = formatDate(tomorrow);
+    handleInputAndTimer();
+});
+
+const btnEndTimeNow = document.getElementById('set-end-time-now-btn');
+if (btnEndTimeNow) btnEndTimeNow.addEventListener('click', () => {
+    const endTimeInput = document.getElementById('end-time');
+    if (endTimeInput) endTimeInput.value = formatTime(new Date());
+    handleInputAndTimer();
 });
 
 // === КНОПКИ +/- 1 МІСЯЦЬ (НАКОПИЧУВАЛЬНІ З УРАХУВАННЯМ "ЗАВТРА") ===
@@ -4492,6 +4505,31 @@ if (btnSubMonth) {
     btnSubMonth.addEventListener('click', (event) => {
         event.preventDefault(); 
         adjustMonthToEndDate(-1); // Передаємо -1
+    });
+}
+
+const btnManualReset = document.getElementById('manual-reset-btn');
+if (btnManualReset) {
+    btnManualReset.addEventListener('click', () => {
+        const autoResetBtn = document.getElementById('auto-reset-button');
+        if (autoResetBtn) {
+            const progressRing = autoResetBtn.querySelector('.progress-ring-fg');
+            if (progressRing) {
+                progressRing.removeEventListener('transitionend', resetDatesOnTimerEnd);
+            }
+            autoResetBtn.classList.remove('timer-running');
+        }
+
+        setDatesToTodayAndTomorrowAtMidnight();
+        calculateDifference();
+
+        const icon = btnManualReset.querySelector('i');
+        if (icon && icon.animate) {
+            icon.animate(
+                [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-360deg)' }],
+                { duration: 400, easing: 'cubic-bezier(0.34, 1.2, 0.64, 1)' }
+            );
+        }
     });
 }
 
