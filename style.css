@@ -2813,7 +2813,7 @@ body.dark .actions-block-title::after {
 .login-generator-container .result-group {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px 8px; /* 16px по вертикалі лишаємо під верхній бейдж */
+    gap: 16px 8px;
     width: 100%;
     margin-bottom: 12px;
 }
@@ -2830,12 +2830,12 @@ body.dark .actions-block-title::after {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding: 12px;
+    padding: 10px 14px; 
     border: 1px solid var(--input-border-color);
     border-radius: 12px;
     background-color: var(--panel-bg);
-    min-height: 48px;
-    margin: 0;
+    min-height: 50px;
+     margin: 0;
     box-shadow: var(--glass-shadow-outer);
 }
 
