@@ -2705,13 +2705,6 @@ function renderOltDropdown(filter = '') {
                 }, 250);
                 
                 vlanInputNode.placeholder = olt.defaultVlan ? `VLAN (${olt.defaultVlan})` : 'VLAN';
-                
-                if (isDifferentOlt) {
-                    snInputBox.value = '';
-                    portInputBox.value = '';
-                    vlanInputNode.value = '';
-                    
-                }
                 saveInputsLocally();
             });
             oltDropdownList.appendChild(item);
