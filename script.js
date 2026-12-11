@@ -4630,7 +4630,7 @@ if (initialTab === 'gpon-commands') {
             flake.className = 'snowflake';
             flake.textContent = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
             flake.style.fontSize = Math.floor(rand(10, 25)) + 'px';
-            flake.style.left = Math.floor(rand(0, 100)) + 'vw';
+            flake.style.left = Math.floor(rand(0, 100)) + '%';
             flake.style.opacity = rand(0.3, 0.8).toFixed(2);
             // fall, sway: дві тривалості та дві затримки
             flake.style.animationDuration = `${rand(10, 20).toFixed(2)}s, ${rand(3, 7).toFixed(2)}s`;
@@ -5530,20 +5530,24 @@ function openQuickNotes(event) {
 
     currentActiveQnBtn = btn;
     
-    // --- РОЗУМНЕ ПОЗИЦІОНУВАННЯ ---
+    // --- РОЗУМНЕ ПОЗИЦІОНУВАННЯ (З УРАХУВАННЯМ ZOOM) ---
+    const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1;
     const rect = btn.getBoundingClientRect();
     const popWidth = popover.offsetWidth || 504;
 
-    let topPos = rect.bottom + 8;
-    let leftPos = rect.left - (popWidth / 2) + (rect.width / 2);
+    const maxW = window.innerWidth / zoom;
+    const maxH = window.innerHeight / zoom;
+
+    let topPos = (rect.bottom / zoom) + 8;
+    let leftPos = (rect.left / zoom) - (popWidth / 2) + ((rect.width / zoom) / 2);
 
     if (leftPos < 10) leftPos = 10;
-    if (leftPos + popWidth > window.innerWidth - 10) {
-        leftPos = Math.max(10, window.innerWidth - popWidth - 10);
+    if (leftPos + popWidth > maxW - 10) {
+        leftPos = Math.max(10, maxW - popWidth - 10);
     }
 
-    if (topPos + 350 > window.innerHeight) {
-        topPos = rect.top - 360;
+    if (topPos + 350 > maxH) {
+        topPos = Math.max(10, (rect.top / zoom) - 360);
     }
 
     // 1. Тимчасово вимикаємо будь-які анімації

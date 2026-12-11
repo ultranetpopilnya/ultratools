@@ -370,6 +370,7 @@ color-scheme: dark;
 }
 
 /* Відступ 4px зверху і знизу для скролів у генераторі логінів */
+.date-calculator-container .content-card::-webkit-scrollbar-track:vertical,
 .login-generator-container .content-card::-webkit-scrollbar-track:vertical,
 .login-generator-container textarea::-webkit-scrollbar-track:vertical {
     margin: 5px 0;
@@ -558,16 +559,12 @@ body.dark ::placeholder {
     height: 100%;
     display: flex;
     flex-direction: column;
-
     background-color: var(--card-bg);
     background-image: var(--reflection-top);
     border: 1px solid var(--panel-border);
     border-radius: 12px;
- 
     box-shadow: var(--content-card-shadow);
-
     overflow: hidden;
-
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
     backface-visibility: hidden;
@@ -584,7 +581,6 @@ body.dark .content-card {
     padding-top: 1rem;
     border-radius: 12px; 
     box-shadow: none; 
-    margin: 0 auto; 
     overflow: visible;
     resize: none; 
     
@@ -597,11 +593,14 @@ body.dark .content-card {
     flex-direction: column;
     position: absolute; 
     top: 0;
-    left: 50%; 
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    transform: scale(0.97);
+    
     
     opacity: 0;
     visibility: hidden; /* Важливо: вимикає кліки і фокус для невидимої вкладки */
-    transform: translateX(-50%) scale(0.97);
     pointer-events: none; 
     
     transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out, visibility 0.3s;
@@ -612,7 +611,7 @@ body.dark .content-card {
 .container.active {
     opacity: 1;
     visibility: visible;
-    transform: translateX(-50%) scale(1);
+    transform: none;
     pointer-events: auto; 
     z-index: 1; 
 }
@@ -4923,6 +4922,7 @@ body.dark .variant-badge {
     display: flex !important;
     flex-direction: column;
     padding-bottom: 36px !important;
+    scrollbar-gutter: stable both-edges;
 
     overflow: hidden !important; 
 }
@@ -5782,7 +5782,7 @@ body.dark .hist-close-btn {
     height: auto !important;
     min-height: 0 !important;
     padding-bottom: 0 !important;
-    transform: scale(1);
+    transform: none;
 }
 
 /* 3. Картка всередині (скрол тільки в .command-list, плюс відступ знизу) */
@@ -5797,7 +5797,7 @@ body.dark .hist-close-btn {
 }
 
 /* === РОЗУМНІ КОЛОНКИ ДЛЯ КОМАНД (АВТО-ШИРИНА) === */
-.container.gpon-commands-container:has(.segment-btn.active[onclick*="'gpon'"])  { --dynamic-width: 98%; }
+.container.gpon-commands-container:has(.segment-btn.active[onclick*="'gpon'"])  { --dynamic-width: 100%; }
 .container.gpon-commands-container:has(.segment-btn.active[onclick*="'epon'"])  { --dynamic-width: 58%; }
 .container.gpon-commands-container:has(.segment-btn.active[onclick*="'bdcom'"]) { --dynamic-width: 58%; }
 .container.gpon-commands-container:has(.segment-btn.active[onclick*="'mx80'"])  { --dynamic-width: 50%; }
@@ -6489,10 +6489,7 @@ width: var(--btn-ghost-size);
    /* === СТИЛІ ДЛЯ СНІГУ (КЕРОВАНІ) === */
 #snow-container {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
@@ -6520,7 +6517,7 @@ body.holiday-mode #snow-container {
 /* Анімація падіння */
 @keyframes fall {
     0% { transform: translateY(-50px); }
-    100% { transform: translateY(110vh); } /* Падає трохи нижче екрану */
+    100% { transform: translateY(120vh); } /* Падає трохи нижче екрану */
 }
 
 /* Анімація хитання з боку в бік */
@@ -6743,7 +6740,7 @@ body.holiday-paused .page-title span {
 
     /* 2. Коригуємо шапку (щоб не займала зайву висоту) */
     h1.page-title {
-        font-size: 1.6rem !important;
+        font-size: 1.75rem !important;
         margin: 6px auto 4px auto !important;
     }
 
@@ -6779,12 +6776,11 @@ body.holiday-paused .page-title span {
         border-radius: 10px !important;
     }
 
-    /* 6. GPON КОМАНДИ: акуратна 1 колонка, приховуємо лінію розділення */
-    .container.gpon-commands-container {
-        --dynamic-width: 96% !important;
-        width: 96% !important;
-        max-width: 96% !important;
-    }
+    /* 6. КОМАНДИ: індивідуальна ширина для кожної вкладки при zoom 0.92 */
+    .container.gpon-commands-container:has(.segment-btn.active[onclick*="'gpon'"])  { --dynamic-width: 100% !important; }
+    .container.gpon-commands-container:has(.segment-btn.active[onclick*="'epon'"])  { --dynamic-width: 68% !important; }
+    .container.gpon-commands-container:has(.segment-btn.active[onclick*="'bdcom'"]) { --dynamic-width: 68% !important; }
+    .container.gpon-commands-container:has(.segment-btn.active[onclick*="'mx80'"])  { --dynamic-width: 68% !important; }
 
     /* 7. ШАБЛОНИ (TEXT-TEMPLATES): якщо є шаблони - 100% ширини */
     .container[data-content="text-templates"]:not(.is-empty) {
@@ -6811,7 +6807,6 @@ body.holiday-paused .page-title span {
 
     .container.login-generator-container.active .content-card {
         overflow-y: auto !important;
-        scrollbar-gutter: stable;
     }
 
     input, textarea, select, .content-card, .history-item {
