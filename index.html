@@ -400,33 +400,36 @@
                     <div class="calc-body-wrapper">
                         
                         <div class="calc-buttons-grid">
-                            <button class="c-btn func" onclick="calcPercent()">%</button>
-                            <button class="c-btn func" onclick="calcSquare()">x²</button>
-                            <button class="c-btn func" onclick="calcRoot()">√x</button>
-                            <button class="c-btn action-clear" onclick="calcClear()">C</button>
+    <button class="c-btn func" onclick="calcPercent()">%</button>
+    <button class="c-btn func" onclick="calcClearEntry()" title="Очистити поточне число (Delete)">CE</button>
+    <button class="c-btn action-clear" onclick="calcClear()" title="Очистити все (Esc)">C</button>
+    <button class="c-btn action-back" onclick="calcDelete()">⌫</button>
 
-                            <button class="c-btn digit" onclick="calcAppend('7')">7</button>
-                            <button class="c-btn digit" onclick="calcAppend('8')">8</button>
-                            <button class="c-btn digit" onclick="calcAppend('9')">9</button>
-                            <button class="c-btn operator" onclick="calcAppendOperator('*')">×</button>
+    <button class="c-btn func" onclick="calcReciprocal()">1/x</button>
+    <button class="c-btn func" onclick="calcSquare()">x²</button>
+    <button class="c-btn func" onclick="calcRoot()">√x</button>
+    <button class="c-btn operator" onclick="calcAppendOperator('/')">÷</button>
 
-                            <button class="c-btn digit" onclick="calcAppend('4')">4</button>
-                            <button class="c-btn digit" onclick="calcAppend('5')">5</button>
-                            <button class="c-btn digit" onclick="calcAppend('6')">6</button>
-                            <button class="c-btn operator" onclick="calcAppendOperator('-')">-</button>
+    <button class="c-btn digit" onclick="calcAppend('7')">7</button>
+    <button class="c-btn digit" onclick="calcAppend('8')">8</button>
+    <button class="c-btn digit" onclick="calcAppend('9')">9</button>
+    <button class="c-btn operator" onclick="calcAppendOperator('*')">×</button>
 
-                            <button class="c-btn digit" onclick="calcAppend('1')">1</button>
-                            <button class="c-btn digit" onclick="calcAppend('2')">2</button>
-                            <button class="c-btn digit" onclick="calcAppend('3')">3</button>
-                            <button class="c-btn operator" onclick="calcAppendOperator('+')">+</button>
+    <button class="c-btn digit" onclick="calcAppend('4')">4</button>
+    <button class="c-btn digit" onclick="calcAppend('5')">5</button>
+    <button class="c-btn digit" onclick="calcAppend('6')">6</button>
+    <button class="c-btn operator" onclick="calcAppendOperator('-')">-</button>
 
-                            <button class="c-btn action-back" onclick="calcDelete()">⌫</button>
-                            <button class="c-btn digit" onclick="calcAppend('0')">0</button>
-                            <button class="c-btn digit" onclick="calcAppend('.')">,</button>
-                            <button class="c-btn operator" onclick="calcAppendOperator('/')">÷</button>
+    <button class="c-btn digit" onclick="calcAppend('1')">1</button>
+    <button class="c-btn digit" onclick="calcAppend('2')">2</button>
+    <button class="c-btn digit" onclick="calcAppend('3')">3</button>
+    <button class="c-btn operator" onclick="calcAppendOperator('+')">+</button>
 
-                            <button class="c-btn equal" onclick="calcCalculate()">=</button>
-                        </div>
+    <button class="c-btn digit" onclick="calcToggleSign()">+/-</button>
+    <button class="c-btn digit" onclick="calcAppend('0')">0</button>
+    <button class="c-btn digit" onclick="calcAppend('.')">,</button>
+    <button class="c-btn equal" onclick="calcCalculate()">=</button>
+</div>
 
                         <!-- ВИСУВНА ПАНЕЛЬ ІСТОРІЇ -->
                         <div id="calc-history-panel" class="calc-history-panel">

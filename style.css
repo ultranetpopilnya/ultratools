@@ -5504,31 +5504,32 @@ width: var(--btn-ghost-size);
     background-color: #fee2e2; 
 }
 
-/* Дорівнює — гармонійний м'який акцент замість важкого синього моноліту */
-.c-btn.equal { 
-    grid-column: span 4; 
+/* Кнопка "Дорівнює" — світла тема */
+.c-btn.equal {
     height: 46px;
-    margin-top: 4px; 
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 24px;
     font-weight: 600;
     cursor: pointer;
-    
-    background-color: rgba(79, 109, 245, 0.12);
-    color: var(--primary-accent-color);
-    border: 1px solid rgba(79, 109, 245, 0.25);
-    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+    background-color: #4f6df5;
+    color: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: all 0.15s ease-out;
 }
 
-.c-btn.equal:hover { 
-    background-color: rgba(79, 109, 245, 0.22);
-    border-color: rgba(79, 109, 245, 0.4);
-    color: var(--primary-accent-color);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+.c-btn.equal:hover {
+    background-color: #5e7af7;
+    color: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.c-btn.equal:active { 
-    background-color: rgba(79, 109, 245, 0.3);
+.c-btn.equal:active {
+    background-color: #3f5de6;
+    transform: scale(0.96);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 /* === ТЕМНА ТЕМА ДЛЯ КНОПОК === */
@@ -5577,23 +5578,25 @@ body.dark .c-btn.func { color: #8F8F8F; }
 body.dark .c-btn.action-clear,
 body.dark .c-btn.action-back { color: #ff6b6b; }
 
+/* Кнопка "Дорівнює" — темна тема */
 body.dark .c-btn.equal {
-    background-color: rgba(214, 155, 45, 0.15);
-    color: var(--secondary-accent-color);
-    border: 1px solid rgba(214, 155, 45, 0.3);
+    background-color: #c98f24;
+    color: #161616;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 body.dark .c-btn.equal:hover {
-    background-color: rgba(214, 155, 45, 0.25);
-    border-color: rgba(214, 155, 45, 0.45);
-    color: var(--secondary-accent-color);
-        box-shadow:
-        0 4px 8px rgba(82, 67, 39, 0.7),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background-color: #daa034;
+    color: #161616;
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.20);
 }
 
 body.dark .c-btn.equal:active {
-    background-color: rgba(214, 155, 45, 0.35);
+    background-color: #b57e1b;
+    transform: scale(0.96);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 body.dark .hist-empty {

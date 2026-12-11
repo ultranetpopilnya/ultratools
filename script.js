@@ -4339,6 +4339,7 @@ function initTabManagement() {
     setupTabs();
     loadHistory();
     loadCalcAutoClearState();
+    renderCalcHistory();
     loadOltConfigs();
 
 // === БЕЗПЕЧНА ЛОГІКА КНОПОК ДАТИ ===
@@ -4925,15 +4926,24 @@ if (initialTab === 'gpon-commands') {
 let calcCurrent = '0';
 let calcExpression = []; 
 let calcReset = false;
-let calcHistory = []; 
-let calcComputed = false; // НОВИЙ ПРАПОРЕЦЬ: вказує, що число на екрані отримано в результаті %, √ або x²
+let calcHistory = [];
+try {
+    calcHistory = JSON.parse(localStorage.getItem('calcHistory') || '[]');
+    if (!Array.isArray(calcHistory)) calcHistory = [];
+} catch (e) {
+    calcHistory = [];
+}
+let calcComputed = false;
+let calcLastOp = null;
+let calcLastOperand = null;
 
 function calcUpdateDisplay() {
     const display = document.getElementById('calc-current-result');
     const prevDisplay = document.getElementById('calc-prev-operation');
     
-    if(display) {
+    if (display) {
         display.innerText = calcCurrent.toString().replace('.', ',');
+        display.scrollLeft = display.scrollWidth;
     }
     
     if(prevDisplay) {
@@ -4952,10 +4962,12 @@ function calcAppend(num) {
     if (calcCurrent === '0' || calcCurrent === 'Помилка' || calcReset) {
         calcCurrent = num === '.' ? '0.' : num;
         calcReset = false;
-        calcComputed = false; // Скидаємо прапорець, бо користувач ввів число вручну
+        calcComputed = false;
+        calcLastOp = null;
+        calcLastOperand = null;
     } else {
         if (num === '.' && calcCurrent.includes('.')) return;
-        if (calcCurrent.length > 15) return; 
+        if (calcCurrent.length > 15) return;
         calcCurrent += num;
     }
     calcUpdateDisplay();
@@ -4963,6 +4975,8 @@ function calcAppend(num) {
 
 function calcAppendOperator(op) {
     if (calcCurrent === 'Помилка') return;
+    calcLastOp = null;
+    calcLastOperand = null;
 
     // Якщо ми тільки що натиснули "=" і починаємо новий вираз з результату
     if (calcExpression.length === 0 && calcReset && !calcComputed) {
@@ -4988,67 +5002,125 @@ function calcAppendOperator(op) {
 }
 
 function calcCalculate() {
-    if (calcExpression.length === 0 || calcCurrent === 'Помилка') return;
-    
-    // ВИПРАВЛЕНО: Завжди додаємо поточне число, якщо ми його вводили або обчислили (%)
-    if (!calcReset || calcComputed) {
-        calcExpression.push(calcCurrent);
-    } 
+    if (calcCurrent === 'Помилка') return;
 
-    // Запобіжник: якщо вираз закінчується знаком (+, -, *), просто ігноруємо цей знак
-    if (calcExpression.length > 0 && isNaN(calcExpression[calcExpression.length - 1])) {
-        calcExpression.pop();
+    if (calcExpression.length === 0) {
+        if (!calcLastOp || calcLastOperand === null) return;
+        calcExpression = [calcCurrent, calcLastOp, calcLastOperand];
+    } else {
+        calcExpression.push(calcCurrent);
     }
 
-    if (calcExpression.length === 0) return;
+    if (calcExpression.length >= 2) {
+        calcLastOp = calcExpression[calcExpression.length - 2];
+        calcLastOperand = calcExpression[calcExpression.length - 1];
+    }
 
-    let evalStr = calcExpression.join(' ');
-    
+    const evalStr = calcExpression.join(' ');
+
     try {
         let result = Function('"use strict";return (' + evalStr + ')')();
-        
+
         if (!isFinite(result) || isNaN(result)) {
             calcCurrent = "Помилка";
+            calcLastOp = null;
+            calcLastOperand = null;
         } else {
-            result = parseFloat(result.toFixed(10));
-            let historyExpr = evalStr.replace(/\*/g, '×').replace(/\//g, '÷') + ' =';
+            result = parseFloat(result.toPrecision(12));
+            const historyExpr = evalStr.replace(/\*/g, '×').replace(/\//g, '÷') + ' =';
             addToCalcHistory(historyExpr, result.toString());
             calcCurrent = result.toString();
         }
     } catch (e) {
         calcCurrent = "Помилка";
+        calcLastOp = null;
+        calcLastOperand = null;
     }
 
     calcExpression = [];
     calcReset = true;
-    calcComputed = false; // Вираз завершено
+    calcComputed = false;
+    calcUpdateDisplay();
+}
+
+function calcClearEntry() {
+    if (calcCurrent === 'Помилка' || calcExpression.length === 0) {
+        calcClear();
+        return;
+    }
+    calcCurrent = '0';
+    calcReset = false;
+    calcComputed = false;
+    calcUpdateDisplay();
+}
+
+function calcReciprocal() {
+    if (calcCurrent === 'Помилка') return;
+    calcLastOp = null;
+    calcLastOperand = null;
+
+    const val = parseFloat(calcCurrent);
+    if (val === 0) {
+        calcCurrent = "Помилка";
+    } else {
+        const raw = 1 / val;
+        if (!isFinite(raw) || isNaN(raw)) {
+            calcCurrent = "Помилка";
+        } else {
+            const res = parseFloat(raw.toPrecision(12));
+            addToCalcHistory(`1/(${val}) =`, res.toString());
+            calcCurrent = res.toString();
+        }
+    }
+
+    calcReset = true;
+    calcComputed = true;
+    calcUpdateDisplay();
+}
+
+function calcToggleSign() {
+    if (calcCurrent === 'Помилка' || calcCurrent === '0') return;
+    calcLastOp = null;
+    calcLastOperand = null;
+    calcCurrent = calcCurrent.startsWith('-')
+        ? calcCurrent.slice(1)
+        : '-' + calcCurrent;
     calcUpdateDisplay();
 }
 
 function calcSquare() {
     if (calcCurrent === 'Помилка') return;
     const val = parseFloat(calcCurrent);
-    const res = parseFloat(Math.pow(val, 2).toFixed(10));
-    
-    addToCalcHistory(`sqr(${val}) =`, res.toString());
-    calcCurrent = res.toString();
+    const raw = Math.pow(val, 2);
+
+    if (!isFinite(raw) || isNaN(raw)) {
+        calcCurrent = "Помилка";
+    } else {
+        const res = parseFloat(raw.toPrecision(12));
+        addToCalcHistory(`sqr(${val}) =`, res.toString());
+        calcCurrent = res.toString();
+    }
+
     calcReset = true;
-    calcComputed = true; // Це математичний результат
+    calcComputed = true;
     calcUpdateDisplay();
 }
 
 function calcRoot() {
     if (calcCurrent === 'Помилка') return;
+    calcLastOp = null;
+    calcLastOperand = null;
+
     const val = parseFloat(calcCurrent);
     if (val < 0) {
         calcCurrent = "Помилка";
     } else {
-        const res = parseFloat(Math.sqrt(val).toFixed(10));
+        const res = parseFloat(Math.sqrt(val).toPrecision(12));
         addToCalcHistory(`√(${val}) =`, res.toString());
         calcCurrent = res.toString();
     }
     calcReset = true;
-    calcComputed = true; // Це математичний результат
+    calcComputed = true;
     calcUpdateDisplay();
 }
 
@@ -5057,24 +5129,23 @@ function calcPercent() {
     const current = parseFloat(calcCurrent);
     let res;
 
-    // Логіка відсотків: віднімання/додавання відсотків від суми (напр. 100 - 10%)
     if (calcExpression.length >= 2) {
-        let lastOp = calcExpression[calcExpression.length - 1];
+        const lastOp = calcExpression[calcExpression.length - 1];
         if (lastOp === '+' || lastOp === '-') {
-            let prevVal = parseFloat(calcExpression[calcExpression.length - 2]);
-            res = prevVal * (current / 100);
+            const baseExpr = calcExpression.slice(0, -1).join(' ');
+            const baseVal = Function('"use strict";return (' + baseExpr + ')')();
+            res = isFinite(baseVal) ? baseVal * (current / 100) : current / 100;
         } else {
             res = current / 100;
         }
     } else {
         res = current / 100;
     }
-    
-    res = parseFloat(res.toFixed(10));
+
+    res = parseFloat(res.toPrecision(12));
     calcCurrent = res.toString();
-    
-    calcReset = true; 
-    calcComputed = true; // ВАЖЛИВО! Це вказує '=' та знакам +, що це число треба використати
+    calcReset = true;
+    calcComputed = true;
     calcUpdateDisplay();
 }
 
@@ -5083,12 +5154,18 @@ function calcClear() {
     calcExpression = [];
     calcReset = false;
     calcComputed = false;
+    calcLastOp = null;
+    calcLastOperand = null;
     calcUpdateDisplay();
 }
 
 function calcDelete() {
-    if (calcCurrent === 'Помилка' || calcReset) {
+    if (calcCurrent === 'Помилка') {
         calcClear();
+        return;
+    }
+    if (calcReset) {
+        if (calcExpression.length === 0) calcClear();
         return;
     }
     if (calcCurrent.length === 1 || (calcCurrent.length === 2 && calcCurrent.startsWith('-'))) {
@@ -5142,12 +5219,11 @@ function startCalcAutoClearTimer() {
     if (!isCalcAutoClearEnabled) return;
 
     clearTimeout(calcAutoClearTimeout);
-    
-    if (calcCurrent !== '0' && calcCurrent !== 'Помилка') {
+
+    if ((calcCurrent !== '0' || calcExpression.length > 0) && calcCurrent !== 'Помилка') {
         calcAutoClearTimeout = setTimeout(() => {
-            if (calcCurrent !== '0' && calcCurrent !== 'Помилка') {
-                calcCurrent = '0'; 
-                calcUpdateDisplay(); 
+            if ((calcCurrent !== '0' || calcExpression.length > 0) && calcCurrent !== 'Помилка') {
+                calcClear();
                 showAutoClearSuccess();
             }
         }, 7000);
@@ -5177,21 +5253,24 @@ function calcToggleHistory() {
 
 function addToCalcHistory(expression, result) {
     calcHistory.unshift({ op: expression, res: result });
+    localStorage.setItem('calcHistory', JSON.stringify(calcHistory));
     if (calcHistory.length > 20) calcHistory.pop(); 
     renderCalcHistory();
 }
 
+
 function renderCalcHistory() {
     const list = document.getElementById('calc-history-list');
+    if (!list) return;
     if (calcHistory.length === 0) {
         list.innerHTML = '<div class="hist-empty">Історії немає</div>';
         return;
     }
-    
-        list.innerHTML = calcHistory.map((item, index) => `
+
+    list.innerHTML = calcHistory.map((item, index) => `
         <div class="hist-item" onclick="useCalcHistoryItem(${index})">
-            <div class="hist-op">${item.op.replace(/\./g, ',')}</div>
-            <div class="hist-res">${item.res.replace(/\./g, ',')}</div>
+            <div class="hist-op">${escapeHtml(String(item.op || '').replace(/\./g, ','))}</div>
+            <div class="hist-res">${escapeHtml(String(item.res || '').replace(/\./g, ','))}</div>
         </div>
     `).join('');
 }
@@ -5199,49 +5278,60 @@ function renderCalcHistory() {
 function useCalcHistoryItem(index) {
     const item = calcHistory[index];
     calcCurrent = item.res;
-    calcExpression = []; 
-    calcReset = true; 
+    calcExpression = [];
+    calcReset = true;
+    calcComputed = false;
+    calcLastOp = null;
+    calcLastOperand = null;
     calcUpdateDisplay();
-    calcToggleHistory(); 
+    calcToggleHistory();
 }
 
 function calcClearHistory() {
     calcHistory = [];
+    localStorage.setItem('calcHistory', JSON.stringify(calcHistory));
     renderCalcHistory();
 }
 
 //* === РОЗШИРЕНЕ УПРАВЛІННЯ З КЛАВІАТУРИ === */
 document.addEventListener('keydown', (e) => {
-    // 1. Ігноруємо натискання, якщо користувач взаємодіє з елементами вводу
+    // 1. Працюємо лише коли відкрита вкладка калькулятора
+    const calcTab = document.querySelector('.container[data-content="date-calculator"]');
+    if (!calcTab || !calcTab.classList.contains('active')) return;
+
+    // 2. Ігноруємо натискання, якщо фокус у полі вводу
     const activeTag = e.target.tagName;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || e.target.isContentEditable) return;
 
-    // 2. НОВЕ: Швидке копіювання (Ctrl+C або Cmd+C на Mac)
-    // Перевіряємо як латинську 'c', так і кириличну 'с' (для української розкладки)
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C' || e.key === 'с' || e.key === 'С')) {
-        e.preventDefault(); // Зупиняємо стандартну поведінку браузера
-        copyCalcResult();   // Викликаємо вашу існуючу функцію копіювання (з галочкою)
-        return;             // Виходимо, щоб не обробляти інші клавіші
+    // 3. Швидке копіювання (Ctrl+C / Cmd+C), якщо не виділений текст на сторінці
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && ['c', 'C', 'с', 'С'].includes(e.key)) {
+        if (window.getSelection()?.toString()) return;
+        e.preventDefault();
+        copyCalcResult();
+        return;
     }
 
-    // 3. Звичайні кнопки калькулятора
+    // 4. Ігноруємо службові комбінації (Ctrl+-, Ctrl++, Alt+... тощо)
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // 5. Звичайні кнопки калькулятора
     if (e.key >= '0' && e.key <= '9') calcAppend(e.key);
     if (e.key === '.' || e.key === ',') calcAppend('.');
-    
+
     if (e.key === '+') calcAppendOperator('+');
     if (e.key === '-') calcAppendOperator('-');
     if (e.key === '*' || e.key === 'x' || e.key === 'X') calcAppendOperator('*');
     if (e.key === '/') calcAppendOperator('/');
-    
-    if (e.key === 'Enter' || e.key === '=') { 
-        e.preventDefault(); // Забороняє браузеру робити "Submit" сторінки
-        calcCalculate(); 
+
+    if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        calcCalculate();
     }
-    
-    if (e.key === '%') calcPercent(); 
-    
-    if (e.key === 'Backspace') calcDelete();      
-    if (e.key === 'Escape' || e.key === 'Delete') calcClear(); // І Esc, і Delete очищають екран
+
+    if (e.key === '%') calcPercent();
+
+    if (e.key === 'Backspace') calcDelete();
+    if (e.key === 'Escape' || e.key === 'Delete') calcClear();
 });
 // === РОЗУМНИЙ ПАРСЕР (ЧИТАЄ ЗНИЗУ ВГОРУ) ===
     let lastChangelogText = null;
