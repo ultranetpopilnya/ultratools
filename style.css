@@ -2226,18 +2226,25 @@ body.dark .version-pill.is-open {
 
 /* 6. КОНТЕНТ */
 .version-content, .extension-content {
-    width: auto; 
-    min-width: 0;
+    flex-shrink: 0;
     
     /* Стан закритого вікна: текст швидко ховається (швидше, ніж згортається вікно) */
     opacity: 0;
     transform: translateY(-10px) scale(0.95);
     transition: opacity 0.2s ease, transform 0.2s ease;
-    pointer-events: none; /* Щоб не можна було клікнути по невидимому тексту */
+    pointer-events: none;
     
     margin: 0;
     padding: 9px 14px 20px 20px;
     user-select: text; cursor: auto;
+}
+
+.version-content {
+    width: 390px; /* 400px пігулка − 2px рамки − 8px під скролбар */
+}
+
+.extension-content {
+    width: 398px; /* 400px пігулка − 2px рамки (тут скролбару немає) */
 }
 
 /* version pill */
