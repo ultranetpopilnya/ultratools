@@ -2282,6 +2282,7 @@ let lastConfirmedOltName = null;
     function saveInputsLocally() {
         const dataToSave = {
             login: configPanel.querySelector('.config-login-input')?.value || '',
+            originalName: savedOriginalName || '',
             olt: configPanel.querySelector('.config-olt-select')?.value || '',
             sn: configPanel.querySelector('.config-sn-input')?.value || '',
             port: configPanel.querySelector('.config-port-input')?.value || '',
@@ -2298,93 +2299,164 @@ let lastConfirmedOltName = null;
     // === РОЗУМНЕ ПОЛЕ ЛОГІНА (АВТОГЕНЕРАЦІЯ З ПІБ) ===
     const loginInputBox = configPanel.querySelector('.config-login-input');
     const loginDropdownList = configPanel.querySelector('.login-dropdown-list');
-    
+
     const loginActionsWrapper = configPanel.querySelector('.config-login-actions');
-    const btnConfigRegen = configPanel.querySelector('.config-login-regen-btn'); 
+    const btnConfigRegen = configPanel.querySelector('.config-login-regen-btn');
     const btnConfigCopy = configPanel.querySelector('.config-login-copy-btn');
+
+    const cyrillicRegex = /[а-яА-ЯіїєґІЇЄҐёЁ]/;
+    let savedVariants = [];
+    let savedOriginalName = '';
+
+    function renderLoginVariants(variants, originalFullName) {
+        if (!variants || variants.length === 0) {
+            loginDropdownList.classList.remove('open');
+            return;
+        }
+
+        loginDropdownList.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.className = 'olt-group-header';
+        header.textContent = 'Варіант логіна';
+        loginDropdownList.appendChild(header);
+
+        const currentVal = loginInputBox.value.trim();
+
+        variants.forEach(variant => {
+            const item = document.createElement('div');
+            item.className = 'olt-dropdown-item variant-dropdown-item';
+            if (currentVal === variant.login) {
+                item.classList.add('active');
+            }
+
+            item.innerHTML = `
+                <span class="variant-login-text" title="${escapeHtml(variant.login)}">${escapeHtml(variant.login)}</span>
+                <span class="variant-badge">${escapeHtml(variant.label)}</span>
+            `;
+
+            item.addEventListener('mousedown', (evt) => {
+                evt.preventDefault();
+
+                savedOriginalName = originalFullName;
+                savedVariants = variants;
+
+                loginInputBox.value = variant.login;
+                setTimeout(() => {
+                    loginDropdownList.classList.remove('open');
+                }, 250);
+
+                // === ПІДГОТОВКА ДЛЯ КНОПКИ РЕГЕНЕРАЦІЇ ===
+                const companyRegex = /(^|\s)(фоп|тов|тзов|пп|ат|прат|пат|ват|зат|тдв|кб|го|гс|кп|дп|фг|сфг|осбб|жбк|бф|нвп|зош|нвк|днз|црл)(\s|$)/i;
+                const parts = originalFullName.split(/\s+/).filter(p => p.length > 0);
+                const isCompany = companyRegex.test(originalFullName.toLowerCase()) || parts.length > 3 || /\d/.test(originalFullName) || /["“”«»]/.test(originalFullName);
+
+                loginInputBox.dataset.isCompany = isCompany;
+                loginInputBox.dataset.originalName = originalFullName;
+
+                if (isCompany) {
+                    loginInputBox.dataset.baseLogin = variant.login;
+                    loginInputBox.dataset.suffixCounter = '1';
+                } else {
+                    loginInputBox.dataset.surname = transliterate(parts[0] || '').replace(/[^a-z0-9]/g, '');
+                    loginInputBox.dataset.nameInitial = parts[1] ? transliterate(parts[1].charAt(0)).replace(/[^a-z0-9]/g, '') : '';
+                    loginInputBox.dataset.patronymicFull = parts[2] ? transliterate(parts[2]).replace(/[^a-z0-9]/g, '') : '';
+                    loginInputBox.dataset.patrIndex = '1';
+                    loginInputBox.dataset.overflowCounter = '0';
+                }
+
+                // Показуємо блок з обома кнопками
+                if (loginActionsWrapper) {
+                    loginActionsWrapper.classList.add('visible');
+                    loginInputBox.classList.add('has-actions');
+                }
+
+                lastGeneratedLogin = variant.login;
+                addToHistory(variant.login, originalFullName);
+
+                navigator.clipboard.writeText(variant.login).then(() => {
+                    showNotification(`Згенеровано та скопійовано: ${variant.login}`, 'success');
+                }).catch(() => {
+                    showNotification(`Згенеровано: ${variant.login}`, 'success');
+                });
+
+                saveInputsLocally();
+            });
+
+            loginDropdownList.appendChild(item);
+        });
+
+        // Показуємо оригінальне ПІБ внизу, лише коли логін уже вибрано (в полі не кирилиця)
+        if (originalFullName && !cyrillicRegex.test(loginInputBox.value)) {
+            const originHeader = document.createElement('div');
+            originHeader.className = 'olt-group-header';
+            originHeader.textContent = 'Згенеровано з';
+            loginDropdownList.appendChild(originHeader);
+
+            const originRow = document.createElement('div');
+            originRow.className = 'login-origin-row';
+            originRow.title = originalFullName;
+
+            const originText = document.createElement('span');
+            originText.className = 'login-origin-text';
+            originText.textContent = originalFullName;
+
+            const originCopyBtn = document.createElement('button');
+            originCopyBtn.type = 'button';
+            originCopyBtn.className = 'config-login-copy-btn';
+            originCopyBtn.title = 'Копіювати ПІБ';
+            originCopyBtn.innerHTML = '<i class="fa-solid fa-copy"></i>';
+
+            originRow.addEventListener('mousedown', (evt) => {
+                evt.preventDefault();
+                navigator.clipboard.writeText(originalFullName).then(() => {
+                    showCopyCheckmark(originCopyBtn, 1500);
+                    showNotification(`ПІБ скопійовано: ${originalFullName}`, 'success');
+                    setTimeout(() => {
+                        loginDropdownList.classList.remove('open');
+                    }, 550);
+                }).catch(() => {
+                    showNotification('Помилка копіювання!', 'error');
+                });
+            });
+
+            originRow.appendChild(originText);
+            originRow.appendChild(originCopyBtn);
+            loginDropdownList.appendChild(originRow);
+        }
+
+        loginDropdownList.classList.add('open');
+    }
 
     loginInputBox.addEventListener('input', (e) => {
         const val = e.target.value;
-        const cyrillicRegex = /[а-яА-ЯіїєґІЇЄҐёЁ]/; 
-        
+
         if (loginActionsWrapper) {
             loginActionsWrapper.classList.remove('visible');
             loginInputBox.classList.remove('has-actions');
         }
 
         if (cyrillicRegex.test(val)) {
-            const variants = getLoginVariants(val);
-            
-            if (variants.length > 0) {
-                loginDropdownList.innerHTML = '';
-                
-                const header = document.createElement('div');
-                header.className = 'olt-group-header';
-                header.textContent = 'Оберіть варіант логіна:';
-                loginDropdownList.appendChild(header);
-
-                variants.forEach(variant => {
-                    const item = document.createElement('div');
-                    item.className = 'olt-dropdown-item variant-dropdown-item';
-                    item.innerHTML = `
-                        <span class="variant-login-text" title="${variant.login}">${variant.login}</span>
-                        <span class="variant-badge">${variant.label}</span>
-                    `;
-                    
-                    item.addEventListener('mousedown', (evt) => {
-                        evt.preventDefault();
-                        
-                        const originalFullName = loginInputBox.value.trim();
-                        loginInputBox.value = variant.login;
-                        setTimeout(() => {
-                            loginDropdownList.classList.remove('open');
-                        }, 250);
-                        
-                        // === ПІДГОТОВКА ДЛЯ КНОПКИ РЕГЕНЕРАЦІЇ ===
-                        const companyRegex = /(^|\s)(фоп|тов|тзов|пп|ат|прат|пат|ват|зат|тдв|кб|го|гс|кп|дп|фг|сфг|осбб|жбк|бф|нвп|зош|нвк|днз|црл)(\s|$)/i;
-                        const parts = originalFullName.split(/\s+/).filter(p => p.length > 0);
-                        const isCompany = companyRegex.test(originalFullName.toLowerCase()) || parts.length > 3 || /\d/.test(originalFullName) || /["“”«»]/.test(originalFullName);
-                        
-                        loginInputBox.dataset.isCompany = isCompany;
-                        loginInputBox.dataset.originalName = originalFullName;
-                        
-                        if (isCompany) {
-                            loginInputBox.dataset.baseLogin = variant.login;
-                            loginInputBox.dataset.suffixCounter = '1';
-                        } else {
-                            loginInputBox.dataset.surname = transliterate(parts[0] || '').replace(/[^a-z0-9]/g, '');
-                            loginInputBox.dataset.nameInitial = parts[1] ? transliterate(parts[1].charAt(0)).replace(/[^a-z0-9]/g, '') : '';
-                            loginInputBox.dataset.patronymicFull = parts[2] ? transliterate(parts[2]).replace(/[^a-z0-9]/g, '') : '';
-                            loginInputBox.dataset.patrIndex = '1';
-                            loginInputBox.dataset.overflowCounter = '0';
-                        }
-
-                       // Показуємо блок з обома кнопками
-                        if (loginActionsWrapper) {
-                            loginActionsWrapper.classList.add('visible');
-                            loginInputBox.classList.add('has-actions');
-                        }
-                        
-                        lastGeneratedLogin = variant.login;
-                        addToHistory(variant.login, originalFullName);
-                        
-                        navigator.clipboard.writeText(variant.login).then(() => {
-                            showNotification(`Згенеровано та скопійовано: ${variant.login}`, 'success');
-                        }).catch(() => {
-                            showNotification(`Згенеровано: ${variant.login}`, 'success');
-                        });
-                        
-                        saveInputsLocally();
-                    });
-                    loginDropdownList.appendChild(item);
-                });
-                loginDropdownList.classList.add('open');
-            } else {
-                loginDropdownList.classList.remove('open');
-            }
+            const trimmed = val.trim();
+            const variants = getLoginVariants(trimmed);
+            savedVariants = [];
+            savedOriginalName = '';
+            renderLoginVariants(variants, trimmed);
         } else {
+            // Користувач стер або змінив логін вручну — скидаємо збережені варіанти
+            savedVariants = [];
+            savedOriginalName = '';
             loginDropdownList.classList.remove('open');
             e.target.value = val.replace(/[^a-zA-Z0-9_-]/g, '');
+        }
+    });
+
+    loginInputBox.addEventListener('click', () => {
+        const val = loginInputBox.value.trim();
+        if (cyrillicRegex.test(val)) {
+            renderLoginVariants(getLoginVariants(val), val);
+        } else if (savedVariants.length > 0 && val !== '') {
+            renderLoginVariants(savedVariants, savedOriginalName);
         }
     });
 
@@ -2625,6 +2697,10 @@ snInputBox.addEventListener('input', (e) => {
 
     // === ВІДНОВЛЕННЯ ПОЛІВ ПРИ ЗАВАНТАЖЕННІ (F5) ===
     if (savedInputs.login) loginInputBox.value = savedInputs.login;
+    if (savedInputs.originalName && savedInputs.login) {
+    savedOriginalName = savedInputs.originalName;
+    savedVariants = getLoginVariants(savedOriginalName);
+}
     if (savedInputs.olt) {
         oltInputNode.value = savedInputs.olt;
         lastConfirmedOltName = savedInputs.olt;
@@ -2844,6 +2920,12 @@ btnClearFields.addEventListener('click', (e) => {
     
     // 1. Очищаємо поля на екрані
     loginInputBox.value = '';
+    savedVariants = [];
+savedOriginalName = '';
+if (loginActionsWrapper) {
+    loginActionsWrapper.classList.remove('visible');
+    loginInputBox.classList.remove('has-actions');
+}
     oltInputNode.value = '';
     snInputBox.value = '';
     portInputBox.value = '';
@@ -3934,25 +4016,56 @@ function renderHistory(history) {
     history.forEach(item => {
         const div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:2px; overflow:hidden;">
-                <span style="font-size: 0.95em;">${item.login}</span>
-                <small style="color:var(--tab-inactive-text); font-size:0.75rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                    ${item.originalName}
-                </small>
-            </div>
-            <button class="history-copy-btn" onclick="copyFromHistory('${item.login}', this)" title="Копіювати знову">
-                <i class="fas fa-copy"></i>
-            </button>
-        `;
+
+        // 1. Верхній рядок: Логін + кнопка копіювання
+        const loginRow = document.createElement('div');
+        loginRow.className = 'history-row';
+
+        const loginSpan = document.createElement('span');
+        loginSpan.className = 'history-login';
+        loginSpan.textContent = item.login || '';
+        loginSpan.title = item.login || '';
+
+        const copyLoginBtn = document.createElement('button');
+        copyLoginBtn.type = 'button';
+        copyLoginBtn.className = 'history-copy-btn';
+        copyLoginBtn.title = 'Копіювати логін';
+        copyLoginBtn.innerHTML = '<i class="fas fa-copy"></i>';
+        copyLoginBtn.addEventListener('click', () => copyFromHistory(item.login, copyLoginBtn, 'Логін'));
+
+        loginRow.appendChild(loginSpan);
+        loginRow.appendChild(copyLoginBtn);
+
+        // 2. Нижній рядок: ПІБ + кнопка копіювання
+        const nameRow = document.createElement('div');
+        nameRow.className = 'history-row';
+
+        const nameSmall = document.createElement('small');
+        nameSmall.className = 'history-name';
+        nameSmall.textContent = item.originalName || '';
+        nameSmall.title = item.originalName || '';
+
+        const copyNameBtn = document.createElement('button');
+        copyNameBtn.type = 'button';
+        copyNameBtn.className = 'history-copy-btn';
+        copyNameBtn.title = 'Копіювати ПІБ';
+        copyNameBtn.innerHTML = '<i class="fas fa-copy"></i>';
+        copyNameBtn.addEventListener('click', () => copyFromHistory(item.originalName, copyNameBtn, 'ПІБ'));
+
+        nameRow.appendChild(nameSmall);
+        nameRow.appendChild(copyNameBtn);
+
+        div.appendChild(loginRow);
+        div.appendChild(nameRow);
         listContainer.appendChild(div);
     });
 }
 
-function copyFromHistory(text, button) {
+function copyFromHistory(text, button, label = 'Скопійовано') {
+    if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
         showCopyCheckmark(button, 1500);
-        showNotification(`Скопійовано: ${text}`, 'success');
+        showNotification(`${label} скопійовано: ${text}`, 'success');
     }).catch(err => {
         console.error('Помилка копіювання:', err);
         showNotification('Помилка копіювання!', 'error');
