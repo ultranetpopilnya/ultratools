@@ -114,6 +114,8 @@ select {
     --glass-border: rgba(148, 163, 184, 0.20);
     --glass-border-bright: rgba(148, 163, 184, 0.32);
 
+    --glass-blur: blur(8px) saturate(120%);
+
     /* SHADOWS */
     --shadow-glass: 0 8px 32px rgba(15, 23, 42, 0.08);
     --shadow-float: 0 20px 60px rgba(15, 23, 42, 0.14), 0 4px 16px rgba(15, 23, 42, 0.06);
@@ -1745,8 +1747,8 @@ button:disabled, input:disabled, select:disabled {
     align-items: center;
     background-color: var(--tabstrip-bg);
     background-image: var(--reflection-top);
-    backdrop-filter: blur(6px) saturate(150%); 
-    -webkit-backdrop-filter: blur(6px) saturate(150%);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     padding: 0px 2px;
     border-radius: 9999px;
     margin: 0;
@@ -2114,14 +2116,10 @@ body.dark .add-tab-menu {
     min-height: 50px;
     max-height: 50px;
     border-radius: 25px;
-    
-    /* НОВЕ СКЛО: Основа + Відблиск */
     background-color: var(--glass-white);
     background-image: var(--reflection-top);
-    backdrop-filter: blur(20px) saturate(150%); 
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    
-    /* НОВЕ СКЛО: Рамка + Тіні */
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     border: 1px solid var(--glass-white-lg);
     box-shadow: 
         var(--shadow-glass), 
@@ -2467,18 +2465,12 @@ body.dark .history-separator {
 /* theme pill */
 .theme-pill {
     width: 50px; 
-    height: 50px; /* Ідеальне коло */
+    height: 50px;
     border-radius: 50%; 
-    
-    /* Скло + Градієнт відблиску */
     background-color: var(--glass-white);
-    background-image: var(--reflection-top);
-    
-    /* Розмиття фону */
-    backdrop-filter: blur(20px) saturate(150%); 
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    
-    /* Бордери та тіні */
+    background-image: var(--reflection-top); 
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur); 
     border: 1px solid var(--glass-white-lg);
     box-shadow: var(--shadow-glass), var(--reflection-inner);
         
@@ -2489,7 +2481,6 @@ body.dark .history-separator {
     align-items: center;
     justify-content: center;
     
-    /* Пружиниста анімація самого острівця */
     transition: all 0.5s cubic-bezier(0.34, 1.2, 0.64, 1); 
     user-select: none;
 }
@@ -2589,8 +2580,8 @@ body.dark .moon-icon {
     left: 50%;
 
     background: var(--notification-bg);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
 
     color: var(--notification-text);
     font-family: inherit;
@@ -6161,10 +6152,9 @@ body.dark .dynamic-center-divider {
     display: flex;
     flex-direction: column;
     
-    /* Ефект матового скла */
     background-color: rgba(255, 255, 255, 0.85); 
-    backdrop-filter: blur(24px) saturate(150%);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     
     border: 1px solid rgba(255, 255, 255, 0.6);
     border-radius: 12px; /* М'якіші кути */
