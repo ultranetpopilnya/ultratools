@@ -5050,21 +5050,41 @@ let calcComputed = false;
 let calcLastOp = null;
 let calcLastOperand = null;
 
+function fitCalcResultFont(display) {
+    const MAX_SIZE = 36;
+    const MIN_SIZE = 16;
+
+    display.style.fontSize = MAX_SIZE + 'px';
+    if (display.clientWidth <= 0) return;
+
+    if (display.scrollWidth > display.clientWidth) {
+        let size = Math.floor(MAX_SIZE * (display.clientWidth / display.scrollWidth));
+        size = Math.max(MIN_SIZE, size);
+        display.style.fontSize = size + 'px';
+
+        // Точна підгонка на випадок похибки округлення ширини символів
+        while (display.scrollWidth > display.clientWidth && size > MIN_SIZE) {
+            size--;
+            display.style.fontSize = size + 'px';
+        }
+    }
+}
+
 function calcUpdateDisplay() {
     const display = document.getElementById('calc-current-result');
     const prevDisplay = document.getElementById('calc-prev-operation');
     
     if (display) {
         display.innerText = calcCurrent.toString().replace('.', ',');
-        display.scrollLeft = display.scrollWidth;
+        fitCalcResultFont(display);
+
+        // Під час введення бачимо останні цифри, а готовий результат показуємо з початку
+        display.scrollLeft = calcReset ? 0 : display.scrollWidth;
     }
     
-    if(prevDisplay) {
+    if (prevDisplay) {
         let exprStr = calcExpression.join(' ').replace(/\*/g, '×').replace(/\//g, '÷');
         prevDisplay.innerText = exprStr;
-        
-        // НОВЕ: Автоматично прокручуємо довгий рядок в самий кінець (вправо),
-        // щоб завжди бачити останню дію, яку ми ввели.
         prevDisplay.scrollLeft = prevDisplay.scrollWidth;
     }
     
