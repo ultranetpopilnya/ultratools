@@ -4808,19 +4808,66 @@ if (initialTab === 'gpon-commands') {
 
 (function () {
     const IDLE_MS = 60000;
+    const snowContainer = document.getElementById('snow-container');
+    const savedSnowTimes = new WeakMap();
     let idleTimer;
-    const setPaused = (p) => document.body.classList.toggle('holiday-paused', p);
+    let isPaused = false;
+
+    const pauseSnow = () => {
+        if (!snowContainer || typeof snowContainer.getAnimations !== 'function') return;
+        snowContainer.getAnimations({ subtree: true }).forEach((anim) => {
+            const ct = anim.currentTime;
+            if (typeof ct === 'number' && isFinite(ct) && !savedSnowTimes.has(anim)) {
+                savedSnowTimes.set(anim, ct);
+            }
+            anim.pause();
+        });
+    };
+
+    const resumeSnow = () => {
+        if (!snowContainer || typeof snowContainer.getAnimations !== 'function') return;
+        snowContainer.getAnimations({ subtree: true }).forEach((anim) => {
+            if (savedSnowTimes.has(anim)) {
+                const ct = savedSnowTimes.get(anim);
+                savedSnowTimes.delete(anim);
+                anim.currentTime = ct;
+            }
+            anim.play();
+        });
+    };
+
+    const setPaused = (p) => {
+        if (isPaused === p) return;
+        isPaused = p;
+
+        if (p) {
+            clearTimeout(idleTimer);
+            pauseSnow();
+            document.body.classList.add('holiday-paused');
+        } else {
+            document.body.classList.remove('holiday-paused');
+            resumeSnow();
+        }
+    };
+
     const wake = () => {
+        if (document.hidden) return;
         setPaused(false);
         clearTimeout(idleTimer);
         idleTimer = setTimeout(() => setPaused(true), IDLE_MS);
     };
+
     window.addEventListener('blur', () => setPaused(true));
     window.addEventListener('focus', wake);
     document.addEventListener('visibilitychange', () => document.hidden ? setPaused(true) : wake());
     ['mousemove', 'keydown', 'pointerdown', 'wheel'].forEach(e =>
         window.addEventListener(e, wake, { passive: true }));
-    wake();
+
+    if (document.hidden) {
+        setPaused(true);
+    } else {
+        wake();
+    }
 })();
 
 // === Святкові прикраси: ялинка + шапка зі звуком ===
