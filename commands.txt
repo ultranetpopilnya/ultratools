@@ -67,6 +67,7 @@ show remote onu port info eth epon-onu_1/1/1:1 :: Перевірка зєдна�
 
 [bdcom]
 show epon active-onu interface ePON 0/1 :: Показати активні ONU
+show epon active-onu interface ePON 0/1 | include EPON0/1:11 :: Показати логи ону
 show epon interface ePON 0/1:11 onu ctc optical-transceiver-diagnosis :: Показати сигнал ONU абонента
 show epon onu-ctc-optical-transceiver-diagnosis interface ePON 0/1 :: Показати сигнали всіх ONU на PON
 show epon onu-information mac-address abcd.efgh.1234 :: Пошук ONU за Mac адресою
