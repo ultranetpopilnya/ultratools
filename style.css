@@ -25,7 +25,7 @@ select {
   
     font-weight: 300;
     font-style: normal;
-    font-display: swap; /* Щоб текст не зникав під час завантаження шрифту */
+    font-display: block;
 }
 
    @font-face {
@@ -34,7 +34,7 @@ select {
   
     font-weight: 400; /* Нормальна товщина (Regular) */
     font-style: normal;
-    font-display: swap; /* Щоб текст не зникав під час завантаження шрифту */
+    font-display: block;
 }
 
 @font-face {
@@ -42,7 +42,7 @@ select {
     src: url('./fonts/FixelDisplay-Bold.woff2') format('woff2');
     font-weight: 700; /* Жирна товщина (Bold) */
     font-style: normal;
-    font-display: swap;
+    font-display: block;
 }
 
 /* === ОСНОВНА ПАЛІТРА ТА ЗМІННІ ТЕМИ === */
@@ -672,7 +672,9 @@ a:focus-visible,
 .c-btn:focus-visible,
 .stepper-btn:focus-visible,
 .speed-field .btn-replace-speed:focus-visible,
-.speed-field .speed-dropdown-toggle:focus-visible {
+.speed-field .speed-dropdown-toggle:focus-visible,
+.quick-tool-btn:focus-visible,
+.quick-tools-toggle:focus-visible {
     outline-offset: -2px;
 }
 
@@ -696,6 +698,51 @@ a:focus-visible,
 .emoji-png.right {
     margin-right: 0;
     margin-left: 8px;
+}
+
+/* Заголовок та іконка перетягування для плаваючих вікон */
+.floating-title-group {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.floating-drag-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--btn-ghost-icon-size);
+    height: var(--btn-ghost-icon-size);
+    margin-right: 8px;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-size: var(--btn-ghost-icon-size);
+    line-height: 1;
+    color: var(--text-color);
+    opacity: 0.45;
+    transition:
+        width 0.25s ease,
+        margin-right 0.25s ease,
+        opacity 0.22s ease,
+        color 0.22s ease;
+}
+
+.qn-header:hover .floating-drag-icon,
+.calc-popover .calc-header-row:hover .floating-drag-icon {
+    opacity: 0.85;
+}
+
+.qn-popover.is-dragging .floating-drag-icon,
+.calc-popover.is-dragging .floating-drag-icon {
+    opacity: 1;
+    color: rgb(var(--fx-rgb));
+}
+
+.qn-popover.is-pinned .floating-drag-icon,
+.calc-popover.is-pinned .floating-drag-icon {
+    width: 0;
+    margin-right: 0;
+    opacity: 0;
 }
 
 /* ================================================================
@@ -1090,6 +1137,8 @@ body.dark .extension-download-btn {
 
 /* 2.1. Спокійний стан: легке коло фонове + іконка кольору головних кнопок */
 body :is(
+    .calc-pin-btn:not(.active), .calc-dates-toggle-btn:not(.active), .calc-close-btn,
+    .qn-pin-btn:not(.active),
     .template-actions button,
     .qn-actions .qn-action-btn,
     .qn-close-btn,
@@ -1127,6 +1176,8 @@ body .close-tab-btn {
 
 /* Центрування іконок усередині всіх ghost-кнопок */
 body :is(
+    .calc-pin-btn, .calc-dates-toggle-btn,
+    .qn-pin-btn,
     .template-actions button,
     .qn-actions .qn-action-btn,
     .config-login-regen-btn,
@@ -1152,6 +1203,8 @@ body :is(
 }
 
 body :is(
+    .calc-pin-btn, .calc-dates-toggle-btn,
+    .qn-pin-btn,
     .template-actions button,
     .qn-actions .qn-action-btn,
     .config-login-regen-btn,
@@ -1171,6 +1224,8 @@ body :is(
 /* 2.2. Наведення: світла темнішає / темна світлішає */
 @media (hover: hover) {
     body :is(
+        .calc-pin-btn:not(.active), .calc-dates-toggle-btn:not(.active), .calc-close-btn,
+        .qn-pin-btn:not(.active),
         .close-tab-btn,
         .template-actions button,
         .qn-actions .qn-action-btn,
@@ -1194,6 +1249,8 @@ body :is(
 
 /* 2.3. Натискання: ще сильніший тон (без внутрішньої обводки) */
 body :is(
+    .calc-pin-btn:not(.active), .calc-dates-toggle-btn:not(.active), .calc-close-btn,
+    .qn-pin-btn:not(.active),
     .close-tab-btn,
     .template-actions button,
     .qn-actions .qn-action-btn,
@@ -1217,6 +1274,7 @@ body :is(
 
 /* 2.4. Натискання на круглі кнопки з кошиком: червоніє коло й іконка */
 body :is(
+    .calc-close-btn,
     #clear-history-btn.clear-history-header-btn,
     .delete-template-btn,
     .hist-clear-btn,
@@ -1562,6 +1620,8 @@ body .add-tab-btn.menu-open:active {
    ==================================================================== */
 
 /* 1. Готуємо елементи: позиціонування та обрізка хвилі по краях */
+.quick-tool-btn,
+.quick-tools-toggle,
 .config-onu-mode-btn.active,
 .config-clear-fields-btn,
 .config-replace-mode-btn,
@@ -1601,6 +1661,8 @@ body .add-tab-btn.menu-open:active {
 }
 
 /* 2. Піднімаємо всі внутрішні елементи (текст, іконки), щоб хвиля протікала ПІД ними */
+.quick-tool-btn > :not(.ripple),
+.quick-tools-toggle > :not(.ripple),
 .config-onu-mode-btn.active > :not(.ripple),
 .config-clear-fields-btn > :not(.ripple),
 .config-replace-mode-btn > :not(.ripple),
@@ -2573,6 +2635,194 @@ body.dark .moon-icon {
     scale: 0.5; 
     rotate: 90deg;
     opacity: 0;
+}
+
+/* --- Панель швидких інструментів --- */
+.quick-tools-dock {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2000;
+    pointer-events: none;
+}
+
+/* Скляна кнопка-стрілка, прикріплена до лівого краю */
+.quick-tools-toggle {
+    position: relative;
+    z-index: 2;
+    width: calc(var(--btn-ghost-sm-size) + 1px); /* 25px зовні = 24px парна ширина всередині без півпікселя */
+    height: 84px;
+    padding: 0;
+    border-radius: 0 16px 16px 0;
+    background-color: var(--glass-white);
+    background-image: var(--reflection-top);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-white-lg);
+    border-left: none;
+    box-shadow: var(--shadow-glass), var(--reflection-inner);
+    color: var(--text-color);
+    font-size: var(--btn-ghost-icon-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+    user-select: none;
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+
+.quick-tools-toggle i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--btn-ghost-icon-size);
+    height: var(--btn-ghost-icon-size);
+    font-size: var(--btn-ghost-icon-size);
+    line-height: 1;
+    transform-origin: 50% 50%;
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+.quick-tools-toggle i::before {
+    display: block;
+    line-height: 1;
+}
+
+.quick-tools-dock.open .quick-tools-toggle i {
+    transform: translateZ(0) rotate(180deg);
+}
+
+.quick-tools-toggle:hover {
+    background-color: var(--glass-white-md);
+    border-color: var(--glass-white-lg);
+    box-shadow: var(--shadow-float), var(--reflection-inner);
+}
+
+body.dark .quick-tools-toggle {
+    background-color: rgba(36, 37, 41, 0.5);
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 50%);
+    border-color: var(--glass-border);
+    border-left: none;
+    box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.15),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.3);
+}
+
+body.dark .quick-tools-toggle:hover {
+    background-color: rgba(46, 47, 51, 0.6);
+    border-color: var(--glass-border-bright);
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.6),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.3);
+}
+
+/* Виїзна вертикальна панель (у стилі .tabs) */
+.quick-tools-panel {
+    position: absolute;
+    left: calc(var(--btn-ghost-sm-size) + var(--btn-gap-lg));
+    top: 50%;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2px 0;
+    border-radius: 9999px;
+    background-color: var(--tabstrip-bg);
+    background-image: var(--reflection-top);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--panel-border);
+    box-shadow: var(--shadow-glass), var(--reflection-inner);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-50%) translateX(calc(-100% - var(--btn-gap-lg))) scale(0.92);
+    transition:
+        transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1),
+        opacity 0.25s ease,
+        visibility 0.35s ease,
+        background-color 0.5s ease;
+}
+
+body.dark .quick-tools-panel {
+    background-image: none;
+}
+
+.quick-tools-dock.open .quick-tools-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(-50%) translateX(0) scale(1);
+}
+
+/* Кнопки-іконки всередині панелі (у стилі .tab-button / .add-tab-btn) */
+.quick-tool-btn {
+    width: 40px;
+    height: 40px;
+    margin: 2px 4px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: transparent;
+    color: var(--inactive-text);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition:
+        background-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.quick-tool-btn i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    line-height: 1;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    pointer-events: none;
+}
+
+.quick-tool-btn i::before {
+    display: block;
+    line-height: 1;
+}
+
+.quick-tool-btn:hover:not(.active) {
+    color: var(--inactive-text);
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+body.dark .quick-tool-btn:hover:not(.active) {
+    color: var(--inactive-text);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.quick-tool-btn.active {
+    background-color: var(--active-bg);
+    color: var(--primary-accent-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+}
+
+body.dark .quick-tool-btn.active {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.06);
 }
 
 /* --- Сповіщення (Toast) --- */
@@ -3725,7 +3975,7 @@ body.dark .fancy-divider {
     contain: layout paint;
     
     min-height: 90px;
-    min-width: 454px;
+    min-width: 430px;
     transition: box-shadow 0.2s ease, transform 0.2s ease, min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -4982,17 +5232,16 @@ body.dark .variant-badge {
 }
 
 /* date calculator container */
-.date-calculator-container {
+:is(.date-calculator-container, .calc-popover) {
     text-align: center;
 }
 
-/* date calculator container */
-.date-calculator-container .total-hours-text {
+:is(.date-calculator-container, .calc-popover) .total-hours-text {
     color: var(--calc-hours-color); 
     font-weight: bold;
 }
 
-.date-calculator-container .date-input-group {
+:is(.date-calculator-container, .calc-popover) .date-input-group {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -5001,7 +5250,7 @@ body.dark .variant-badge {
     gap: 8px;
 }
 
-.date-calculator-container .date-input-group label {
+:is(.date-calculator-container, .calc-popover) .date-input-group label {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -5016,20 +5265,20 @@ body.dark .variant-badge {
 }
 
 /* Темна тема: date calculator container */
-body.dark .date-calculator-container .date-input-group label {
+body.dark :is(.date-calculator-container, .calc-popover) .date-input-group label {
     color: var(--text-color); 
 }
 
 /* Темна тема: date calculator container */
-body.dark .date-calculator-container .date-input-group input[type="date"],
-body.dark .date-calculator-container .date-input-group input[type="time"] { 
+body.dark :is(.date-calculator-container, .calc-popover) .date-input-group input[type="date"],
+body.dark :is(.date-calculator-container, .calc-popover) .date-input-group input[type="time"] { 
     background-color: var(--input-bg-color);
     border-color: var(--input-border-color);
     color: var(--text-color);
 }
 
-.date-calculator-container .date-input-group input[type="date"],
-.date-calculator-container .date-input-group input[type="time"] {
+:is(.date-calculator-container, .calc-popover) .date-input-group input[type="date"],
+:is(.date-calculator-container, .calc-popover) .date-input-group input[type="time"] {
     padding: 8px 10px;
     border: 1px solid var(--input-border-color);
     border-radius: 8px;
@@ -5040,7 +5289,7 @@ body.dark .date-calculator-container .date-input-group input[type="time"] {
     font-weight: normal;
 }
 
-.date-calculator-container #result-section {
+:is(.date-calculator-container, .calc-popover) #result-section {
     margin-top: 0px;
     padding: 0;
     border: 1px solid var(--input-border-color);
@@ -5051,7 +5300,12 @@ body.dark .date-calculator-container .date-input-group input[type="time"] {
     box-shadow: var(--glass-shadow-outer);
 }
 
-.date-calculator-container #result-section h2 {
+:is(.date-calculator-container, .calc-popover) #result-section h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
     margin: 0;
     padding: 12px 14px;
     font-size: 1.2em;
@@ -5062,32 +5316,32 @@ body.dark .date-calculator-container .date-input-group input[type="time"] {
     border-bottom: 1px solid rgba(79, 109, 245, 0.15);
 }
 
-.date-calculator-container #result-section #result-display {
+:is(.date-calculator-container, .calc-popover) #result-section #result-display {
     padding: 12px 14px;
     background-color: var(--panel-bg);
     border-radius: 0px;
 }
 
 /* Темна тема: date calculator container */
-body.dark .date-calculator-container #result-section h2 {
+body.dark :is(.date-calculator-container, .calc-popover) #result-section h2 {
     /* Темна тема: світло-помаранчевий фон, яскраво-помаранчевий текст */
     background-color: rgba(230, 162, 46, 0.15);
     color: var(--secondary-accent-color);
     border-bottom: 1px solid rgba(214, 155, 45, 0.25);
 }
 
-.date-calculator-container #result-display {
+:is(.date-calculator-container, .calc-popover) #result-display {
     font-size: 1.2em;
     min-height: 1.5em;
     line-height: 1.4;
 }
 
-.date-calculator-container .duration-text {
+:is(.date-calculator-container, .calc-popover) .duration-text {
     color: var(--calc-duration-color);
     font-weight: bold;
 }
 
-.date-calculator-container .total-days-text {
+:is(.date-calculator-container, .calc-popover) .total-days-text {
     color: var(--calc-days-color);
     font-weight: bold;
 }
@@ -5795,6 +6049,169 @@ body.dark .hist-close-btn {
 
 .hist-res { font-size: 18px; font-weight: 600; color: var(--text-color); }
 
+/* === ПЛАВАЮЧИЙ КАЛЬКУЛЯТОР === */
+.date-calculator-container .calc-floating-only {
+    display: none;
+}
+
+.calc-popover {
+    position: fixed;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: 14px;
+    z-index: 9500;
+    display: flex;
+
+    background-color: rgba(255, 255, 255, 0.85);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 12px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05);
+
+    transform-origin: center center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-10px) scale(0.95);
+    transition:
+        opacity 0.3s cubic-bezier(0.34, 1.2, 0.64, 1),
+        visibility 0.3s cubic-bezier(0.34, 1.2, 0.64, 1),
+        transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+body.dark .calc-popover {
+    background-color: rgba(36, 37, 41, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+}
+
+.calc-popover.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.calc-popover.is-dragging {
+    user-select: none;
+    transition: none;
+}
+
+.calc-popover .calc-flex-wrapper {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+}
+
+.calc-popover .date-calc-column {
+    display: none;
+    text-align: center;
+}
+
+.calc-popover.dates-open .date-calc-column {
+    display: flex;
+    animation: calcDatesSlideIn 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes calcDatesSlideIn {
+    from { opacity: 0; transform: translateX(16px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+.calc-popover .win11-calc {
+    width: 360px;
+}
+
+.calc-popover .calc-header-row {
+    padding: 0 2px;
+    cursor: grab;
+    user-select: none;
+}
+
+.calc-popover.is-dragging .calc-header-row {
+    cursor: grabbing;
+}
+
+.calc-popover.is-pinned .calc-header-row {
+    cursor: default;
+}
+
+.calc-popover .calc-floating-only {
+    display: flex;
+}
+
+body .calc-popover .calc-pin-btn,
+body .calc-popover .calc-dates-toggle-btn {
+    position: relative;
+    border: 1px solid transparent;
+    transition:
+        background-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        border-color var(--btn-ring-speed) ease !important;
+}
+
+.calc-pin-btn i {
+    transform-origin: 50% 50%;
+    transform: translateZ(0) rotate(45deg);
+    will-change: transform;
+    transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.calc-pin-btn.active i {
+    transform: translateZ(0) rotate(0deg);
+}
+
+body .calc-popover .calc-pin-btn.active,
+body .calc-popover .calc-dates-toggle-btn.active {
+    background-color: rgba(var(--btn-accent-rgb), 0.12);
+    color: rgb(var(--btn-accent-rgb));
+    border-color: rgb(var(--btn-accent-rgb));
+    box-shadow: none;
+}
+
+@media (hover: hover) {
+    body .calc-popover .calc-pin-btn.active:hover,
+    body .calc-popover .calc-dates-toggle-btn.active:hover {
+        background-color: rgba(var(--btn-accent-rgb), 0.18);
+        color: rgb(var(--btn-accent-rgb));
+        border-color: rgb(var(--btn-accent-rgb));
+        box-shadow: none;
+    }
+}
+
+body .calc-popover .calc-pin-btn.active:active,
+body .calc-popover .calc-dates-toggle-btn.active:active {
+    background-color: rgba(var(--btn-accent-rgb), 0.25);
+    color: rgb(var(--btn-accent-rgb));
+    border-color: rgb(var(--btn-accent-rgb));
+    box-shadow: none;
+}
+
+.calc-close-btn {
+    position: relative;
+    width: var(--btn-ghost-size);
+    height: var(--btn-ghost-size);
+    border-radius: 50%;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 0;
+}
+
+.calc-close-btn::before,
+.calc-close-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--btn-ghost-icon-size);
+    height: 1.5px;
+    background-color: currentColor;
+    border-radius: 1px;
+}
+
+.calc-close-btn::before { transform: translate(-50%, -50%) rotate(45deg); }
+.calc-close-btn::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+
 /* ================================================================
    8. ІНСТРУМЕНТ — КОМАНДИ GPON / EPON
    Список команд для терміналу, сегментований перемикач типу
@@ -6204,10 +6621,12 @@ body.dark .dynamic-center-divider {
 .qn-popover {
     position: fixed;
     width: 504px;
+    min-width: 340px;
     max-width: calc(100vw - 20px);
     height: auto;
+    min-height: 280px;
     max-height: 540px;
-    z-index: 10000;
+    z-index: 9500;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -6230,6 +6649,20 @@ body.dark .dynamic-center-divider {
                 transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
 }
 
+.qn-popover.has-custom-size {
+    max-width: none;
+    max-height: none;
+}
+
+.qn-popover .resize-handle {
+    transition: opacity 0.2s ease;
+}
+
+.qn-popover.is-pinned .resize-handle {
+    opacity: 0;
+    pointer-events: none;
+}
+
 /* Темна тема: qn popover */
 body.dark .qn-popover {
     background-color: rgba(36, 37, 41, 0.5);
@@ -6244,14 +6677,31 @@ body.dark .qn-popover {
     transform: translateY(0) scale(1);
 }
 
+.qn-popover.is-dragging,
+.qn-popover.is-resizing {
+    user-select: none;
+    transition: none;
+}
+
 /* Шапка вікна (Тепер повністю зливається зі склом) */
 .qn-header {
+    flex-shrink: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 16px;
+    padding: 12px 14px 12px 16px;
     background: transparent;
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    cursor: grab;
+    user-select: none;
+}
+
+.qn-popover.is-dragging .qn-header {
+    cursor: grabbing;
+}
+
+.qn-popover.is-pinned .qn-header {
+    cursor: default;
 }
 
 /* Темна тема: qn header */
@@ -6269,11 +6719,69 @@ body.dark .qn-header { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
     gap: 8px;
 }
 
+.qn-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--btn-gap);
+    flex-shrink: 0;
+}
+
+body .qn-popover .qn-pin-btn {
+    position: relative;
+    width: var(--btn-ghost-size);
+    height: var(--btn-ghost-size);
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+        background-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        border-color var(--btn-ring-speed) ease !important;
+}
+
+.qn-pin-btn i {
+    transform-origin: 50% 50%;
+    transform: translateZ(0) rotate(45deg);
+    will-change: transform;
+    transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.qn-pin-btn.active i {
+    transform: translateZ(0) rotate(0deg);
+}
+
+body .qn-popover .qn-pin-btn.active {
+    background-color: rgba(var(--btn-accent-rgb), 0.12);
+    color: rgb(var(--btn-accent-rgb));
+    border-color: rgb(var(--btn-accent-rgb));
+    box-shadow: none;
+}
+
+@media (hover: hover) {
+    body .qn-popover .qn-pin-btn.active:hover {
+        background-color: rgba(var(--btn-accent-rgb), 0.18);
+        color: rgb(var(--btn-accent-rgb));
+        border-color: rgb(var(--btn-accent-rgb));
+        box-shadow: none;
+    }
+}
+
+body .qn-popover .qn-pin-btn.active:active {
+    background-color: rgba(var(--btn-accent-rgb), 0.25);
+    color: rgb(var(--btn-accent-rgb));
+    border-color: rgb(var(--btn-accent-rgb));
+    box-shadow: none;
+}
+
 .qn-close-btn {
     position: relative;
-    left: 2px;
-    width: 22px;
-    height: 22px;
+    width: var(--btn-ghost-size);
+    height: var(--btn-ghost-size);
     border-radius: 50%;
     flex-shrink: 0;
     cursor: pointer;
@@ -6291,7 +6799,7 @@ body.dark .qn-header { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 14px;
+    width: var(--btn-ghost-icon-size);
     height: 1.5px;
     background-color: currentColor;
     border-radius: 1px;
@@ -6302,6 +6810,7 @@ body.dark .qn-header { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 
 /* Зона введення тексту */
 .qn-input-area {
+    flex-shrink: 0;
     padding: 12px 26px;
     display: flex;
     flex-direction: column;
@@ -6359,6 +6868,7 @@ body.dark #qn-input:focus {
 
 /* Список збережених нотаток */
 .qn-list {
+    flex: 1; min-height: 0;
     padding: 0 calc(26px - var(--scrollbar-corridor)) 26px;
     overflow-y: auto;
     display: flex;

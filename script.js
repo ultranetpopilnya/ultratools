@@ -588,6 +588,9 @@ window.changeDeviceType = function(event, deviceName) {
         if (activeButton) {
             activeButton.classList.add('active');
         }
+        if (typeof handleCalcFloatingOnTabSwitch === 'function') {
+            handleCalcFloatingOnTabSwitch(tabId);
+        }
     }
 
 function setupTabs() {
@@ -1632,7 +1635,7 @@ function initDraggableAndResizable(element) {
                 // min/max теж у візуальних пікселях, тому множимо на zoom
                 min: () => {
                     const z = getZoom(element);
-                    return { width: 454 * z, height: 90 * z };
+                    return { width: 430 * z, height: 90 * z };
                 },
                 max: () => {
                     const z = getZoom(element);
@@ -1851,7 +1854,7 @@ function centerActiveDropdownItem(dropdownNode) {
     function createTemplateField(data = {}) {
     const {
         name = '', content = '', 
-        width = '450px', height = '90px',
+        width = '430px', height = '90px',
         bookmarks = [],
         lastGeneratedConfig = '', lastConfigStart = -1, lastConfigEnd = -1,
         ponOnuMode = false, replaceMode = true,
@@ -1872,7 +1875,7 @@ function centerActiveDropdownItem(dropdownNode) {
     
     // 2. ДОДАНО: ЗАХИСТ ВІД "ПРИВИДА" (Перевірка коректності розмірів)
     // Якщо розмір прийшов без 'px' або це дивне число - ставимо стандарт
-    const safeWidth = (width && String(width).includes('px')) ? width : '450px';
+    const safeWidth = (width && String(width).includes('px')) ? width : '430px';
     const safeHeight = (height && String(height).includes('px')) ? height : '120px';
 
     fieldGroup.style.width = safeWidth;
@@ -3545,19 +3548,6 @@ document.addEventListener('click', (e) => {
     actionsDiv.appendChild(pasteLoginButton);
     
     actionsDiv.appendChild(createSeparator()); // --- РОЗДІЛЮВАЧ ---
-
-    // --- НОВА КНОПКА: ШВИДКІ НОТАТКИ ---
-    const quickNotesButton = document.createElement('button');
-    quickNotesButton.innerHTML = '<i class="fa-solid fa-note-sticky"></i>';
-    quickNotesButton.title = 'Швидкі нотатки';
-    quickNotesButton.className = 'quick-notes-btn'; 
-    
-    // ВАЖЛИВО: Передаємо 'event', щоб знати координати кнопки!
-    quickNotesButton.onclick = (e) => openQuickNotes(e);
-    
-    actionsDiv.appendChild(quickNotesButton);
-
-    actionsDiv.appendChild(createSeparator());
     
     // Група 3: Інструменти
     actionsDiv.appendChild(searchToggleButton);
@@ -5475,9 +5465,14 @@ function calcClearHistory() {
 
 //* === РОЗШИРЕНЕ УПРАВЛІННЯ З КЛАВІАТУРИ === */
 document.addEventListener('keydown', (e) => {
-    // 1. Працюємо лише коли відкрита вкладка калькулятора
+    // 1. Працюємо, коли відкрита вкладка калькулятора або плаваючий калькулятор
     const calcTab = document.querySelector('.container[data-content="date-calculator"]');
-    if (!calcTab || !calcTab.classList.contains('active')) return;
+    const calcPopover = document.getElementById('calc-popover');
+    const isCalcTabActive = calcTab && calcTab.classList.contains('active');
+    const isFloatingCalcActive = calcPopover && calcPopover.classList.contains('active');
+    if (!isCalcTabActive && !isFloatingCalcActive) return;
+
+    if (e.target.closest('#qn-popover')) return;
 
     // 2. Ігноруємо натискання, якщо фокус у полі вводу
     const activeTag = e.target.tagName;
@@ -5513,6 +5508,332 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Backspace') calcDelete();
     if (e.key === 'Escape' || e.key === 'Delete') calcClear();
 });
+
+    /* === ПЛАВАЮЧИЙ КАЛЬКУЛЯТОР (ПЕРЕМІЩЕННЯ, ЗАКРІПЛЕННЯ, ДАТИ ЗЛІВА) === */
+const CALC_STATE_KEY = 'calcWindowState';
+let isFloatingCalcPinned = false;
+let suppressCalcOutsideClick = false;
+let calcLeftBeforeDates = null;
+
+function bringFloatingWindowToFront(targetEl) {
+    const qn = document.getElementById('qn-popover');
+    const calc = document.getElementById('calc-popover');
+    if (qn) qn.style.zIndex = (targetEl === qn) ? '9501' : '9500';
+    if (calc) calc.style.zIndex = (targetEl === calc) ? '9501' : '9500';
+}
+
+function getFloatingCalcState() {
+    try {
+        return JSON.parse(localStorage.getItem(CALC_STATE_KEY) || '{}') || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveFloatingCalcState(patch) {
+    const next = { ...getFloatingCalcState(), ...patch };
+    localStorage.setItem(CALC_STATE_KEY, JSON.stringify(next));
+}
+
+function mountCalcToFloating() {
+    const popoverFlex = document.getElementById('calc-popover-flex');
+    const dateCol = document.querySelector('.date-calc-column');
+    const stdCol = document.querySelector('.std-calc-column');
+    if (!popoverFlex || !dateCol || !stdCol) return;
+    if (popoverFlex.contains(stdCol)) return;
+
+    const timerBtn = document.getElementById('auto-reset-button');
+    const wasTimerRunning = timerBtn?.classList.contains('timer-running');
+
+    popoverFlex.appendChild(dateCol);
+    popoverFlex.appendChild(stdCol);
+
+    if (wasTimerRunning && isAutoResetEnabled) startResetTimer();
+    const resDisplay = document.getElementById('calc-current-result');
+    if (resDisplay) fitCalcResultFont(resDisplay);
+}
+
+function mountCalcToTab() {
+    const tabFlex = document.querySelector('.container[data-content="date-calculator"] .calc-flex-wrapper');
+    const dateCol = document.querySelector('.date-calc-column');
+    const stdCol = document.querySelector('.std-calc-column');
+    if (!tabFlex || !dateCol || !stdCol) return;
+    if (tabFlex.contains(stdCol)) return;
+
+    const timerBtn = document.getElementById('auto-reset-button');
+    const wasTimerRunning = timerBtn?.classList.contains('timer-running');
+
+    tabFlex.appendChild(dateCol);
+    tabFlex.appendChild(stdCol);
+
+    if (wasTimerRunning && isAutoResetEnabled) startResetTimer();
+    const resDisplay = document.getElementById('calc-current-result');
+    if (resDisplay) fitCalcResultFont(resDisplay);
+}
+
+function setFloatingCalcDatesUI(datesOpen) {
+    const popover = document.getElementById('calc-popover');
+    const btn = document.getElementById('calc-dates-toggle-btn');
+    popover?.classList.toggle('dates-open', Boolean(datesOpen));
+    if (btn) {
+        btn.classList.toggle('active', Boolean(datesOpen));
+        btn.title = datesOpen ? 'Приховати калькулятор дат' : 'Показати калькулятор дат зліва';
+    }
+}
+
+function setFloatingCalcPinnedUI(pinned) {
+    isFloatingCalcPinned = Boolean(pinned);
+    const popover = document.getElementById('calc-popover');
+    const pinBtn = document.getElementById('calc-pin-btn');
+    const header = popover?.querySelector('.calc-header-row');
+
+    popover?.classList.toggle('is-pinned', isFloatingCalcPinned);
+    if (header) {
+        header.title = isFloatingCalcPinned ? 'Вікно закріплено (відкріпіть, щоб перемістити)' : 'Перетягніть вікно';
+    }
+    if (pinBtn) {
+        pinBtn.classList.toggle('active', isFloatingCalcPinned);
+        pinBtn.title = isFloatingCalcPinned ? 'Відкріпити вікно' : 'Закріпити на екрані';
+    }
+}
+
+function toggleFloatingCalcDates() {
+    const popover = document.getElementById('calc-popover');
+    if (!popover || !popover.classList.contains('active')) return;
+
+    const zoom = getBodyZoom();
+    const rect = popover.getBoundingClientRect();
+    const oldLeft = !isNaN(parseFloat(popover.style.left)) ? parseFloat(popover.style.left) : (rect.left / zoom);
+    const oldTop = !isNaN(parseFloat(popover.style.top)) ? parseFloat(popover.style.top) : (rect.top / zoom);
+    const oldWidth = popover.offsetWidth;
+    const willOpen = !popover.classList.contains('dates-open');
+
+    setFloatingCalcDatesUI(willOpen);
+    const newWidth = popover.offsetWidth;
+
+    let targetLeft;
+    if (willOpen) {
+        targetLeft = (oldLeft + oldWidth) - newWidth;
+        calcLeftBeforeDates = (targetLeft < 10) ? oldLeft : null;
+    } else {
+        targetLeft = (calcLeftBeforeDates !== null) ? calcLeftBeforeDates : ((oldLeft + oldWidth) - newWidth);
+        calcLeftBeforeDates = null;
+    }
+
+    const pos = clampFloatingPosition(popover, targetLeft, oldTop);
+    popover.style.left = `${pos.left}px`;
+    popover.style.top = `${pos.top}px`;
+
+    if (isFloatingCalcPinned) {
+        saveFloatingCalcState({ datesOpen: willOpen, left: pos.left, top: pos.top });
+    }
+}
+
+function toggleFloatingCalcPin() {
+    const popover = document.getElementById('calc-popover');
+    if (!popover || !popover.classList.contains('active')) return;
+
+    const nextPinned = !isFloatingCalcPinned;
+    setFloatingCalcPinnedUI(nextPinned);
+
+    const zoom = getBodyZoom();
+    const rect = popover.getBoundingClientRect();
+    const left = parseFloat(popover.style.left);
+    const top = parseFloat(popover.style.top);
+
+    saveFloatingCalcState({
+        open: true,
+        pinned: nextPinned,
+        datesOpen: popover.classList.contains('dates-open'),
+        left: !isNaN(left) ? left : Math.round(rect.left / zoom),
+        top: !isNaN(top) ? top : Math.round(rect.top / zoom)
+    });
+
+    showNotification(
+        nextPinned ? 'Калькулятор закріплено на екрані' : 'Калькулятор відкріплено',
+        'info'
+    );
+}
+
+function openFloatingCalc(event) {
+    if (event) event.stopPropagation();
+
+    const calcTab = document.querySelector('.container[data-content="date-calculator"]');
+    if (calcTab && calcTab.classList.contains('active')) {
+        showNotification('Калькулятор уже відкрито на цій вкладці', 'info');
+        return;
+    }
+
+    const popover = document.getElementById('calc-popover');
+    const btn = event?.currentTarget || document.getElementById('quick-tool-calc');
+    if (!popover) return;
+
+    if (popover.classList.contains('active')) {
+        closeFloatingCalc();
+        return;
+    }
+
+    mountCalcToFloating();
+    setFloatingCalcDatesUI(false);
+    calcLeftBeforeDates = null;
+    btn?.classList.add('active');
+
+    const zoom = getBodyZoom();
+    const rect = btn ? btn.getBoundingClientRect() : { right: 80, top: 200, height: 40 };
+    const popHeight = popover.offsetHeight || 520;
+
+    const rawLeft = (rect.right / zoom) + 14;
+    const rawTop = (rect.top / zoom) + ((rect.height / zoom) / 2) - (popHeight / 2);
+    const pos = clampFloatingPosition(popover, rawLeft, rawTop);
+
+    popover.style.transition = 'none';
+    popover.style.top = `${pos.top}px`;
+    popover.style.left = `${pos.left}px`;
+    void popover.offsetWidth;
+    popover.style.transition = '';
+    bringFloatingWindowToFront(popover);
+    popover.classList.add('active');
+}
+
+function closeFloatingCalc() {
+    const popover = document.getElementById('calc-popover');
+    popover?.classList.remove('active');
+    document.getElementById('quick-tool-calc')?.classList.remove('active');
+    setFloatingCalcPinnedUI(false);
+    setFloatingCalcDatesUI(false);
+    calcLeftBeforeDates = null;
+    saveFloatingCalcState({ open: false, pinned: false, datesOpen: false });
+    mountCalcToTab();
+}
+
+function handleCalcFloatingOnTabSwitch(tabId) {
+    const popover = document.getElementById('calc-popover');
+    const calcBtn = document.getElementById('quick-tool-calc');
+    if (!popover) return;
+
+    if (tabId === 'date-calculator') {
+        if (popover.classList.contains('active')) {
+            popover.classList.remove('active');
+            calcBtn?.classList.remove('active');
+        }
+        mountCalcToTab();
+        return;
+    }
+
+    if (isFloatingCalcPinned) {
+        const state = getFloatingCalcState();
+        mountCalcToFloating();
+        setFloatingCalcDatesUI(Boolean(state.datesOpen));
+
+        const hasCoords = typeof state.left === 'number' && typeof state.top === 'number';
+        const pos = clampFloatingPosition(
+            popover,
+            hasCoords ? state.left : 90,
+            hasCoords ? state.top : 120
+        );
+
+        popover.classList.add('no-transition');
+        popover.style.left = `${pos.left}px`;
+        popover.style.top = `${pos.top}px`;
+        popover.classList.add('active');
+        void popover.offsetWidth;
+        calcBtn?.classList.add('active');
+        requestAnimationFrame(() => popover.classList.remove('no-transition'));
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const calcPopover = document.getElementById('calc-popover');
+    if (!calcPopover) return;
+
+    let isDraggingCalc = false;
+    let dragStartMouseX = 0;
+    let dragStartMouseY = 0;
+    let dragStartLeft = 0;
+    let dragStartTop = 0;
+
+    calcPopover.addEventListener('mousedown', (e) => {
+        bringFloatingWindowToFront(calcPopover);
+
+        const header = e.target.closest('.calc-header-row');
+        if (!header || isFloatingCalcPinned || e.button !== 0 || e.target.closest('button')) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const zoom = getBodyZoom();
+        const rect = calcPopover.getBoundingClientRect();
+        const parsedLeft = parseFloat(calcPopover.style.left);
+        const parsedTop = parseFloat(calcPopover.style.top);
+
+        dragStartLeft = !isNaN(parsedLeft) ? parsedLeft : (rect.left / zoom);
+        dragStartTop = !isNaN(parsedTop) ? parsedTop : (rect.top / zoom);
+        dragStartMouseX = e.clientX / zoom;
+        dragStartMouseY = e.clientY / zoom;
+
+        calcLeftBeforeDates = null;
+        isDraggingCalc = true;
+        calcPopover.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDraggingCalc) return;
+        const zoom = getBodyZoom();
+        const dx = (e.clientX / zoom) - dragStartMouseX;
+        const dy = (e.clientY / zoom) - dragStartMouseY;
+        const pos = clampFloatingPosition(calcPopover, dragStartLeft + dx, dragStartTop + dy);
+
+        calcPopover.style.left = `${pos.left}px`;
+        calcPopover.style.top = `${pos.top}px`;
+    });
+
+    const stopCalcDrag = () => {
+        if (!isDraggingCalc) return;
+        isDraggingCalc = false;
+        calcPopover.classList.remove('is-dragging');
+        suppressCalcOutsideClick = true;
+        setTimeout(() => { suppressCalcOutsideClick = false; }, 0);
+    };
+
+    window.addEventListener('mouseup', stopCalcDrag);
+    window.addEventListener('blur', stopCalcDrag);
+
+    window.addEventListener('resize', () => {
+        if (!calcPopover.classList.contains('active')) return;
+        const left = parseFloat(calcPopover.style.left);
+        const top = parseFloat(calcPopover.style.top);
+        if (isNaN(left) || isNaN(top)) return;
+
+        const pos = clampFloatingPosition(calcPopover, left, top);
+        calcPopover.style.left = `${pos.left}px`;
+        calcPopover.style.top = `${pos.top}px`;
+        if (isFloatingCalcPinned) saveFloatingCalcState(pos);
+    });
+
+    // Відновлення закріпленого калькулятора після F5
+    const savedCalcState = getFloatingCalcState();
+    if (savedCalcState.open && savedCalcState.pinned) {
+        setFloatingCalcPinnedUI(true);
+        const calcTab = document.querySelector('.container[data-content="date-calculator"]');
+        if (!calcTab || !calcTab.classList.contains('active')) {
+            handleCalcFloatingOnTabSwitch(localStorage.getItem('activeTab') || 'login-generator');
+        }
+    }
+
+    // Закриття по кліку поза вікном (тільки якщо не закріплений)
+    document.addEventListener('click', (e) => {
+        if (suppressCalcOutsideClick || !e.target.isConnected) return;
+        if (
+            calcPopover.classList.contains('active') &&
+            !isFloatingCalcPinned &&
+            !calcPopover.contains(e.target) &&
+            !e.target.closest('#quick-tool-calc')
+        ) {
+            closeFloatingCalc();
+        }
+    });
+});
+
 // === РОЗУМНИЙ ПАРСЕР (ЧИТАЄ ЗНИЗУ ВГОРУ) ===
     let lastChangelogText = null;
     function initChangelog() {
@@ -5685,6 +6006,43 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+// ==========================================
+// ПАНЕЛЬ ШВИДКИХ ІНСТРУМЕНТІВ
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const dock = document.getElementById('quick-tools-dock');
+    const toggleBtn = document.getElementById('quick-tools-toggle');
+    const notesBtn = document.getElementById('quick-tool-notes');
+    const calcBtn = document.getElementById('quick-tool-calc');
+
+    if (!dock || !toggleBtn) return;
+
+    // Відновлюємо стан (відкрита/закрита) без ривка при завантаженні
+    if (localStorage.getItem('quickToolsOpen') === 'true') {
+        dock.classList.add('no-transition', 'open');
+        const panel = document.getElementById('quick-tools-panel');
+        if (panel) panel.classList.add('no-transition');
+        requestAnimationFrame(() => {
+            dock.classList.remove('no-transition');
+            if (panel) panel.classList.remove('no-transition');
+        });
+    }
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = dock.classList.toggle('open');
+        localStorage.setItem('quickToolsOpen', isOpen);
+    });
+
+    if (notesBtn) {
+        notesBtn.addEventListener('click', (e) => openQuickNotes(e));
+    }
+
+    if (calcBtn) {
+        calcBtn.addEventListener('click', (e) => openFloatingCalc(e));
+    }
+});
+
 /* =========================================
    ЛОГІКА ШВИДКИХ НОТАТОК (POPOVER) + РЕДАГУВАННЯ
    ========================================= */
@@ -5692,7 +6050,103 @@ let currentActiveQnBtn = null;
 let editingNoteIndex = -1; // -1 означає "додаємо нову", інакше - індекс нотатки, яку редагуємо
 let qnCloseTimer = null;
 
-// 1. Відкрити вікно під кнопкою
+const QN_STATE_KEY = 'qnWindowState';
+const QN_MIN_WIDTH = 340;
+const QN_MAX_WIDTH = 760;
+const QN_MIN_HEIGHT = 280;
+const QN_MAX_HEIGHT = 760;
+let isQuickNotesPinned = false;
+let suppressQnOutsideClick = false;
+
+function getBodyZoom() {
+    const z = parseFloat(getComputedStyle(document.body).zoom);
+    return (z && isFinite(z) && z > 0) ? z : 1;
+}
+
+function getQuickNotesState() {
+    try {
+        return JSON.parse(localStorage.getItem(QN_STATE_KEY) || '{}') || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveQuickNotesState(patch) {
+    const next = { ...getQuickNotesState(), ...patch };
+    localStorage.setItem(QN_STATE_KEY, JSON.stringify(next));
+}
+
+function clampFloatingPosition(el, left, top, margin = 10) {
+    const zoom = getBodyZoom();
+    const maxW = window.innerWidth / zoom;
+    const maxH = window.innerHeight / zoom;
+    const w = el.offsetWidth || 504;
+    const h = el.offsetHeight || 360;
+
+    return {
+        left: Math.round(Math.min(Math.max(margin, left), Math.max(margin, maxW - w - margin))),
+        top: Math.round(Math.min(Math.max(margin, top), Math.max(margin, maxH - h - margin)))
+    };
+}
+
+function applyQuickNotesSavedSize(popover) {
+    const state = getQuickNotesState();
+    if (typeof state.width !== 'number' || typeof state.height !== 'number') return;
+
+    const zoom = getBodyZoom();
+    const maxW = window.innerWidth / zoom;
+    const maxH = window.innerHeight / zoom;
+
+    const w = Math.round(Math.min(Math.max(QN_MIN_WIDTH, state.width), Math.min(QN_MAX_WIDTH, maxW - 20)));
+    const h = Math.round(Math.min(Math.max(QN_MIN_HEIGHT, state.height), Math.min(QN_MAX_HEIGHT, maxH - 20)));
+
+    popover.classList.add('has-custom-size');
+    popover.style.width = `${w}px`;
+    popover.style.height = `${h}px`;
+}
+
+function setQuickNotesPinnedUI(pinned) {
+    isQuickNotesPinned = Boolean(pinned);
+    const popover = document.getElementById('qn-popover');
+    const pinBtn = document.getElementById('qn-pin-btn');
+    const header = popover?.querySelector('.qn-header');
+
+    popover?.classList.toggle('is-pinned', isQuickNotesPinned);
+    if (header) {
+        header.title = isQuickNotesPinned ? 'Вікно закріплено (відкріпіть, щоб перемістити)' : 'Перетягніть вікно';
+    }
+    if (pinBtn) {
+        pinBtn.classList.toggle('active', isQuickNotesPinned);
+        pinBtn.title = isQuickNotesPinned ? 'Відкріпити вікно' : 'Закріпити на екрані';
+    }
+}
+
+function toggleQuickNotesPin() {
+    const popover = document.getElementById('qn-popover');
+    if (!popover || !popover.classList.contains('active')) return;
+
+    const nextPinned = !isQuickNotesPinned;
+    setQuickNotesPinnedUI(nextPinned);
+
+    const zoom = getBodyZoom();
+    const rect = popover.getBoundingClientRect();
+    const left = parseFloat(popover.style.left);
+    const top = parseFloat(popover.style.top);
+
+    saveQuickNotesState({
+        open: true,
+        pinned: nextPinned,
+        left: !isNaN(left) ? left : Math.round(rect.left / zoom),
+        top: !isNaN(top) ? top : Math.round(rect.top / zoom)
+    });
+
+    showNotification(
+        nextPinned ? 'Швидкі нотатки закріплено на екрані' : 'Швидкі нотатки відкріплено',
+        'info'
+    );
+}
+
+// 1. Відкрити вікно праворуч від кнопки на панелі швидких інструментів
 function openQuickNotes(event) {
     event.stopPropagation();
     clearTimeout(qnCloseTimer);
@@ -5700,60 +6154,47 @@ function openQuickNotes(event) {
     const popover = document.getElementById('qn-popover');
     const btn = event.currentTarget;
 
-    // Скидаємо режим редагування при кожному новому відкритті
     resetQuickNoteForm();
 
-    if (popover.classList.contains('active') && currentActiveQnBtn === btn) {
+    if (popover.classList.contains('active')) {
         closeQuickNotes();
         return;
     }
 
     currentActiveQnBtn = btn;
-    
-    // --- РОЗУМНЕ ПОЗИЦІОНУВАННЯ (З УРАХУВАННЯМ ZOOM) ---
-    const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    btn.classList.add('active');
+    applyQuickNotesSavedSize(popover);
+    loadQuickNotes();
+
+    const zoom = getBodyZoom();
     const rect = btn.getBoundingClientRect();
     const popWidth = popover.offsetWidth || 504;
+    const popHeight = popover.offsetHeight || 360;
 
-    const maxW = window.innerWidth / zoom;
-    const maxH = window.innerHeight / zoom;
+    const rawLeft = (rect.right / zoom) + 14;
+    const rawTop = (rect.top / zoom) + ((rect.height / zoom) / 2) - (popHeight / 2);
+    const pos = clampFloatingPosition(popover, rawLeft, rawTop);
 
-    let topPos = (rect.bottom / zoom) + 8;
-    let leftPos = (rect.left / zoom) - (popWidth / 2) + ((rect.width / zoom) / 2);
-
-    if (leftPos < 10) leftPos = 10;
-    if (leftPos + popWidth > maxW - 10) {
-        leftPos = Math.max(10, maxW - popWidth - 10);
-    }
-
-    if (topPos + 350 > maxH) {
-        topPos = Math.max(10, (rect.top / zoom) - 360);
-    }
-
-    // 1. Тимчасово вимикаємо будь-які анімації
     popover.style.transition = 'none';
-
-    // 2. Миттєво переміщуємо вікно на нові координати
-    popover.style.top = `${topPos}px`;
-    popover.style.left = `${leftPos}px`;
-    
-    // 3. Змушуємо браузер застосувати координати прямо зараз (трюк з reflow)
-    void popover.offsetWidth; 
-    
-    // 4. Повертаємо анімацію назад (вона підтягнеться з CSS) і показуємо вікно
+    popover.style.top = `${pos.top}px`;
+    popover.style.left = `${pos.left}px`;
+    void popover.offsetWidth;
     popover.style.transition = '';
+    if (typeof bringFloatingWindowToFront === 'function') bringFloatingWindowToFront(popover);
     popover.classList.add('active');
-    
-    loadQuickNotes();
-    setTimeout(() => document.getElementById('qn-input').focus(), 100);
+
+    setTimeout(() => document.getElementById('qn-input')?.focus(), 100);
 }
 
 // 2. Закрити вікно
 function closeQuickNotes() {
     clearTimeout(qnCloseTimer);
-    document.getElementById('qn-popover').classList.remove('active');
+    document.getElementById('qn-popover')?.classList.remove('active');
+    document.getElementById('quick-tool-notes')?.classList.remove('active');
+    setQuickNotesPinnedUI(false);
+    saveQuickNotesState({ open: false, pinned: false });
     currentActiveQnBtn = null;
-    resetQuickNoteForm(); // Очищаємо поле при закритті
+    resetQuickNoteForm();
 }
 
 document.getElementById('qn-popover')?.addEventListener('click', (e) => {
@@ -5820,13 +6261,15 @@ function copyQuickNote(index, button) {
         showCopyCheckmark(button, 1500);
         showNotification("Нотатку скопійовано!", 'success');
 
-        const openedForBtn = currentActiveQnBtn;
-        clearTimeout(qnCloseTimer);
-        qnCloseTimer = setTimeout(() => {
-            if (currentActiveQnBtn === openedForBtn) {
-                closeQuickNotes();
-            }
-        }, 600);
+        if (!isQuickNotesPinned) {
+            const openedForBtn = currentActiveQnBtn;
+            clearTimeout(qnCloseTimer);
+            qnCloseTimer = setTimeout(() => {
+                if (currentActiveQnBtn === openedForBtn && !isQuickNotesPinned) {
+                    closeQuickNotes();
+                }
+            }, 600);
+        }
     }).catch(err => {
         console.error('Помилка копіювання:', err);
         showNotification('Помилка копіювання!', 'error');
@@ -6039,10 +6482,195 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Закриття поп-апу по кліку поза ним
+    // Перетягування вікна швидких нотаток за шапку
+    const qnPopover = document.getElementById('qn-popover');
+    const qnHeader = qnPopover?.querySelector('.qn-header');
+
+    if (qnPopover && qnHeader) {
+        let isDraggingQn = false;
+        let dragStartMouseX = 0;
+        let dragStartMouseY = 0;
+        let dragStartLeft = 0;
+        let dragStartTop = 0;
+
+        qnPopover.addEventListener('mousedown', () => {
+            if (typeof bringFloatingWindowToFront === 'function') bringFloatingWindowToFront(qnPopover);
+        });
+
+        qnHeader.addEventListener('mousedown', (e) => {
+            if (isQuickNotesPinned || e.button !== 0 || e.target.closest('button')) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            const zoom = getBodyZoom();
+            const rect = qnPopover.getBoundingClientRect();
+            const parsedLeft = parseFloat(qnPopover.style.left);
+            const parsedTop = parseFloat(qnPopover.style.top);
+
+            dragStartLeft = !isNaN(parsedLeft) ? parsedLeft : (rect.left / zoom);
+            dragStartTop = !isNaN(parsedTop) ? parsedTop : (rect.top / zoom);
+            dragStartMouseX = e.clientX / zoom;
+            dragStartMouseY = e.clientY / zoom;
+
+            isDraggingQn = true;
+            qnPopover.classList.add('is-dragging');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingQn) return;
+            const zoom = getBodyZoom();
+            const dx = (e.clientX / zoom) - dragStartMouseX;
+            const dy = (e.clientY / zoom) - dragStartMouseY;
+            const pos = clampFloatingPosition(qnPopover, dragStartLeft + dx, dragStartTop + dy);
+
+            qnPopover.style.left = `${pos.left}px`;
+            qnPopover.style.top = `${pos.top}px`;
+        });
+
+        const stopQnDrag = () => {
+            if (!isDraggingQn) return;
+            isDraggingQn = false;
+            qnPopover.classList.remove('is-dragging');
+            suppressQnOutsideClick = true;
+            setTimeout(() => { suppressQnOutsideClick = false; }, 0);
+
+            if (isQuickNotesPinned) {
+                saveQuickNotesState({
+                    left: parseFloat(qnPopover.style.left),
+                    top: parseFloat(qnPopover.style.top)
+                });
+            }
+        };
+        
+
+        window.addEventListener('mouseup', stopQnDrag);
+        window.addEventListener('blur', stopQnDrag);
+
+        // Зміна розміру вікна швидких нотаток за правий нижній кут
+        const qnResizeHandle = qnPopover.querySelector('.resize-handle');
+        if (qnResizeHandle) {
+            let isResizingQn = false;
+            let resizeStartMouseX = 0;
+            let resizeStartMouseY = 0;
+            let resizeStartW = 0;
+            let resizeStartH = 0;
+
+            qnResizeHandle.addEventListener('mousedown', (e) => {
+                if (isQuickNotesPinned || e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                const zoom = getBodyZoom();
+                resizeStartW = qnPopover.offsetWidth;
+                resizeStartH = qnPopover.offsetHeight;
+                resizeStartMouseX = e.clientX / zoom;
+                resizeStartMouseY = e.clientY / zoom;
+
+                isResizingQn = true;
+                qnPopover.classList.add('is-resizing', 'has-custom-size');
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isResizingQn) return;
+                const zoom = getBodyZoom();
+                const maxW = window.innerWidth / zoom;
+                const maxH = window.innerHeight / zoom;
+
+                const currentLeft = parseFloat(qnPopover.style.left) || (qnPopover.getBoundingClientRect().left / zoom);
+                const currentTop = parseFloat(qnPopover.style.top) || (qnPopover.getBoundingClientRect().top / zoom);
+
+                const allowedMaxW = Math.min(QN_MAX_WIDTH, Math.max(QN_MIN_WIDTH, maxW - currentLeft - 10));
+                const allowedMaxH = Math.min(QN_MAX_HEIGHT, Math.max(QN_MIN_HEIGHT, maxH - currentTop - 10));
+
+                const dx = (e.clientX / zoom) - resizeStartMouseX;
+                const dy = (e.clientY / zoom) - resizeStartMouseY;
+
+                const newW = Math.round(Math.min(Math.max(QN_MIN_WIDTH, resizeStartW + dx), allowedMaxW));
+                const newH = Math.round(Math.min(Math.max(QN_MIN_HEIGHT, resizeStartH + dy), allowedMaxH));
+
+                qnPopover.style.width = `${newW}px`;
+                qnPopover.style.height = `${newH}px`;
+            });
+
+            const stopQnResize = () => {
+                if (!isResizingQn) return;
+                isResizingQn = false;
+                qnPopover.classList.remove('is-resizing');
+                suppressQnOutsideClick = true;
+                setTimeout(() => { suppressQnOutsideClick = false; }, 0);
+
+                saveQuickNotesState({
+                    width: qnPopover.offsetWidth,
+                    height: qnPopover.offsetHeight
+                });
+            };
+
+            window.addEventListener('mouseup', stopQnResize);
+            window.addEventListener('blur', stopQnResize);
+        }
+
+        // Корекція розміру та позиції при зміні розміру вікна браузера
+        window.addEventListener('resize', () => {
+            if (!qnPopover.classList.contains('active')) return;
+            if (qnPopover.classList.contains('has-custom-size')) {
+                const zoom = getBodyZoom();
+                const maxW = window.innerWidth / zoom;
+                const maxH = window.innerHeight / zoom;
+                const clampedW = Math.round(Math.min(Math.max(QN_MIN_WIDTH, qnPopover.offsetWidth), Math.min(QN_MAX_WIDTH, maxW - 20)));
+                const clampedH = Math.round(Math.min(Math.max(QN_MIN_HEIGHT, qnPopover.offsetHeight), Math.min(QN_MAX_HEIGHT, maxH - 20)));
+                qnPopover.style.width = `${clampedW}px`;
+                qnPopover.style.height = `${clampedH}px`;
+                saveQuickNotesState({ width: clampedW, height: clampedH });
+            }
+
+            const left = parseFloat(qnPopover.style.left);
+            const top = parseFloat(qnPopover.style.top);
+            if (isNaN(left) || isNaN(top)) return;
+
+            const pos = clampFloatingPosition(qnPopover, left, top);
+            qnPopover.style.left = `${pos.left}px`;
+            qnPopover.style.top = `${pos.top}px`;
+            if (isQuickNotesPinned) saveQuickNotesState(pos);
+        });
+
+        // Відновлення закріплених нотаток після перезавантаження (F5)
+        const savedQnState = getQuickNotesState();
+        if (savedQnState.open && savedQnState.pinned) {
+            applyQuickNotesSavedSize(qnPopover);
+            loadQuickNotes();
+            const hasCoords = typeof savedQnState.left === 'number' && typeof savedQnState.top === 'number';
+            const pos = clampFloatingPosition(
+                qnPopover,
+                hasCoords ? savedQnState.left : 90,
+                hasCoords ? savedQnState.top : 120
+            );
+
+            qnPopover.classList.add('no-transition');
+            qnPopover.style.left = `${pos.left}px`;
+            qnPopover.style.top = `${pos.top}px`;
+            qnPopover.classList.add('active');
+            void qnPopover.offsetWidth;
+
+            setQuickNotesPinnedUI(true);
+            const notesBtn = document.getElementById('quick-tool-notes');
+            notesBtn?.classList.add('active');
+            currentActiveQnBtn = notesBtn;
+
+            requestAnimationFrame(() => qnPopover.classList.remove('no-transition'));
+        }
+    }
+
+    // Закриття поп-апу по кліку поза ним (тільки якщо не закріплений)
     document.addEventListener('click', (e) => {
+        if (suppressQnOutsideClick) return;
         const popover = document.getElementById('qn-popover');
-        if (popover && popover.classList.contains('active') && !popover.contains(e.target) && !e.target.closest('.quick-notes-btn')) {
+        if (
+            popover &&
+            popover.classList.contains('active') &&
+            !isQuickNotesPinned &&
+            !popover.contains(e.target) &&
+            !e.target.closest('#quick-tool-notes')
+        ) {
             closeQuickNotes();
         }
     });
@@ -6052,7 +6680,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // УНІВЕРСАЛЬНИЙ ЕФЕКТ ХВИЛІ (RIPPLE EFFECT)
 // ==========================================
 const RIPPLE_SELECTOR = `
-.config-onu-mode-btn.active, .config-clear-fields-btn, .config-replace-mode-btn, .config-pon-onu-btn,
+.quick-tool-btn, .quick-tools-toggle, .config-onu-mode-btn.active, .config-clear-fields-btn, .config-replace-mode-btn, .config-pon-onu-btn,
 .config-show-signal-btn, .unified-pill:has(#login-google-btn:not(.auth-hidden)),
 .variant-dropdown-item, .speed-dropdown-item, .add-tab-item,
 .command-item, .sub-command-item, .tab-button, .olt-dropdown-item,

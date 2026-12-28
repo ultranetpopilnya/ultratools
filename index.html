@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <link rel="preload" href="./fonts/FixelDisplay-Medium.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="./fonts/FixelDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="./fonts/FixelDisplay-Light.woff2" as="font" type="font/woff2" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=block" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
 	<meta charset="UTF-8">
@@ -22,6 +26,23 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+<script>
+try {
+    var _closed = JSON.parse(localStorage.getItem('closedTabsData') || '[]');
+    if (Array.isArray(_closed) && _closed.length) {
+        var _sel = _closed
+            .map(function (id) { return '.tab-button[data-tab="' + String(id).replace(/[^a-z0-9_-]/gi, '') + '"]'; })
+            .join(',');
+        if (_sel) {
+            var _st = document.createElement('style');
+            _st.id = 'preload-closed-tabs';
+            _st.textContent = _sel + '{display:none!important}';
+            document.head.appendChild(_st);
+        }
+    }
+} catch (e) {}
+</script>
 
 </head>
 <body>
@@ -82,6 +103,23 @@
     </div>
 </div>
 </div>
+
+<!-- === ПАНЕЛЬ ШВИДКИХ ІНСТРУМЕНТІВ === -->
+<div class="quick-tools-dock" id="quick-tools-dock">
+    <button type="button" class="quick-tools-toggle" id="quick-tools-toggle" title="Панель швидких інструментів" aria-label="Панель швидких інструментів">
+        <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
+    <div class="quick-tools-panel" id="quick-tools-panel">
+        <button type="button" class="quick-tool-btn" id="quick-tool-notes" title="Швидкі нотатки" aria-label="Швидкі нотатки">
+            <i class="fa-solid fa-note-sticky"></i>
+        </button>
+        <button type="button" class="quick-tool-btn" id="quick-tool-calc" title="Калькулятор" aria-label="Калькулятор">
+            <i class="fa-solid fa-calculator"></i>
+        </button>
+    </div>
+</div>
+
 <div id="snow-container"></div>	
 	
     <h1 class="page-title">Ультимативний набір інструментів
@@ -372,9 +410,16 @@
                     
                    <!-- Шапка: Назва зліва, Кнопки справа -->
                     <div class="calc-header-row">
-                        <span class="calc-title">Calculator3000</span>
+                        <div class="floating-title-group">
+                            <span class="floating-drag-icon calc-floating-only" aria-hidden="true"><i class="fa-solid fa-up-down-left-right"></i></span>
+                            <span class="calc-title">Calculator3000</span>
+                        </div>
                         
                         <div class="calc-header-actions">
+                            <button type="button" id="calc-dates-toggle-btn" class="calc-head-history-btn calc-floating-only calc-dates-toggle-btn" onclick="toggleFloatingCalcDates()" title="Показати/приховати калькулятор дат" aria-label="Калькулятор дат">
+                                <i class="fa-solid fa-calendar-days"></i>
+                            </button>
+
                             <button id="calc-auto-clear-btn" class="calc-head-history-btn" title="Автоматично очистити результат обчислень через 7 сек." onclick="toggleCalcAutoClear()">
                                 <i class="fa-solid fa-eraser" id="calc-auto-clear-icon"></i>
                             </button>
@@ -383,6 +428,12 @@
                             <button class="calc-head-history-btn" onclick="calcToggleHistory()" title="Відкрити журнал обчислень">
                                 <i class="fa-solid fa-clock-rotate-left"></i>
                             </button>
+
+                            <button type="button" id="calc-pin-btn" class="calc-head-history-btn calc-floating-only calc-pin-btn" onclick="toggleFloatingCalcPin()" title="Закріпити на екрані" aria-label="Закріпити на екрані">
+                                <i class="fa-solid fa-thumbtack"></i>
+                            </button>
+
+                            <button type="button" class="calc-close-btn calc-floating-only" onclick="closeFloatingCalc()" title="Закрити" aria-label="Закрити"></button>
                         </div>
                     </div>
 
@@ -551,10 +602,24 @@
 
         try {
             var closedTabs = JSON.parse(localStorage.getItem('closedTabsData') || '[]');
+            var closedBtns = [];
             closedTabs.forEach(function (id) {
                 var btn = document.querySelector('.tab-button[data-tab="' + id + '"]');
-                if (btn) btn.classList.add('is-closed');
+                if (btn) {
+                    btn.classList.add('no-transition', 'is-closed');
+                    closedBtns.push(btn);
+                }
             });
+            var preloadClosedStyle = document.getElementById('preload-closed-tabs');
+            if (preloadClosedStyle) preloadClosedStyle.remove();
+            if (closedBtns.length) {
+                void closedBtns[0].offsetWidth;
+                requestAnimationFrame(function () {
+                    closedBtns.forEach(function (btn) {
+                        btn.classList.remove('no-transition');
+                    });
+                });
+            }
         } catch (e) {}
     })();
 </script>
@@ -565,9 +630,17 @@
     
 <!-- === СПЛИВАЮЧЕ ВІКНО: ШВИДКІ НОТАТКИ === -->
 <div id="qn-popover" class="qn-popover">
-    <div class="qn-header">
-        <h3><i class="fa-solid fa-note-sticky"></i> Швидкі нотатки</h3>
-        <button class="qn-close-btn" onclick="closeQuickNotes()" title="Закрити"><i class="fa-solid fa-times"></i></button>
+    <div class="qn-header" title="Перетягніть вікно">
+        <div class="floating-title-group">
+            <span class="floating-drag-icon" aria-hidden="true"><i class="fa-solid fa-up-down-left-right"></i></span>
+            <h3><i class="fa-solid fa-note-sticky"></i> Швидкі нотатки</h3>
+        </div>
+        <div class="qn-header-actions">
+            <button type="button" class="qn-pin-btn" id="qn-pin-btn" onclick="toggleQuickNotesPin()" title="Закріпити на екрані" aria-label="Закріпити на екрані">
+                <i class="fa-solid fa-thumbtack"></i>
+            </button>
+            <button type="button" class="qn-close-btn" onclick="closeQuickNotes()" title="Закрити" aria-label="Закрити"><i class="fa-solid fa-times"></i></button>
+        </div>
     </div>
     <div class="qn-input-area">
         <textarea id="qn-input" placeholder="Короткий текст (Ctrl+Enter)"></textarea>
@@ -576,8 +649,15 @@
     <div class="qn-list" id="qn-list">
         <!-- Тут будуть нотатки -->
     </div>
+    <div class="resize-handle" title="Змінити розмір"></div>
+</div>
 </div>
     
+<!-- === СПЛИВАЮЧЕ ВІКНО: ПЛАВАЮЧИЙ КАЛЬКУЛЯТОР === -->
+<div id="calc-popover" class="calc-popover">
+    <div class="calc-flex-wrapper" id="calc-popover-flex"></div>
+</div>
+
     <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 <script src="script.js"></script>
 </body>
