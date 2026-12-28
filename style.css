@@ -2727,7 +2727,7 @@ body.dark .quick-tools-toggle:hover {
 /* Виїзна вертикальна панель (у стилі .tabs) */
 .quick-tools-panel {
     position: absolute;
-    left: calc(var(--btn-ghost-sm-size) + var(--btn-gap-lg));
+    left: calc(var(--btn-ghost-sm-size) + 1px + var(--btn-gap-lg));
     top: 50%;
     z-index: 1;
     display: flex;
@@ -6123,7 +6123,6 @@ body.dark .calc-popover {
 }
 
 .calc-popover .calc-header-row {
-    padding: 0 2px;
     cursor: grab;
     user-select: none;
 }
@@ -6151,14 +6150,11 @@ body .calc-popover .calc-dates-toggle-btn {
 }
 
 .calc-pin-btn i {
-    transform-origin: 50% 50%;
-    transform: translateZ(0) rotate(45deg);
-    will-change: transform;
-    transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), color 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .calc-pin-btn.active i {
-    transform: translateZ(0) rotate(0deg);
+    transform: rotate(-18deg);
 }
 
 body .calc-popover .calc-pin-btn.active,
@@ -6689,7 +6685,7 @@ body.dark .qn-popover {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 14px 12px 16px;
+padding: 12px 16px;
     background: transparent;
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
     cursor: grab;
@@ -6745,14 +6741,11 @@ body .qn-popover .qn-pin-btn {
 }
 
 .qn-pin-btn i {
-    transform-origin: 50% 50%;
-    transform: translateZ(0) rotate(45deg);
-    will-change: transform;
-    transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), color 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .qn-pin-btn.active i {
-    transform: translateZ(0) rotate(0deg);
+    transform: rotate(-18deg)
 }
 
 body .qn-popover .qn-pin-btn.active {
