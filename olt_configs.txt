@@ -92,6 +92,22 @@
   port-identification sub-option remote-id name {LOGIN} vport 1
   dhcpv4-l2-relay-agent enable vport 1
   dhcpv4-l2-relay-agent trust true replace vport 1
+  # ==========================================
+  [TEMPLATE: 3 ZTE C320 EPON]
+  admin enable
+  property user-info {LOGIN}
+  ems-autocfg-request disable
+  sla-profile {SPEED} vport 1
+  encrypt direction downstream  enable  vport 1
+  switchport mode hybrid vport 1
+  service-port 1 vport 1 user-vlan untag vlan {VLAN} 
+  port-location format ti vport 1 
+  port-location sub-option remote-id enable vport 1 
+  port-location sub-option remote-id name {LOGIN} vport 1 
+  dhcp-option82 enable vport 1 
+  dhcp-option82 trust true replace vport 1 
+  ip dhcp snooping quota 1 vport 1
+  ip dhcp snooping enable vport 1
 # ==========================================СПИСОК ОЛТІВ==========================================
 [Ultranet]
 2 - 10.11.0.21 OLT - 1 (Пашини-Шатрище) = 1 ZTE C320 EPON 103
@@ -159,7 +175,7 @@
 148 - 10.11.0.135 (Нова Борова) = 1 ZTE C320 GPON 129
 153 - 10.11.0.136 (Пряжів. Тимчасовий ОЛТ) = 1 ZTE C320 GPON 131
 155 - 10.11.0.137 (Поліське 2) = 1 ZTE C320 GPON 38
-157 - 10.11.0.138 (Сербо Слобідка 2) = 1 ZTE C320 EPON 36
+157 - 10.11.0.138 (Сербо Слобідка 2) = 3 ZTE C320 EPON 36
 # ==========================================
 [ISP Energy]
 3 - 10.12.0.21 (Білокоровичі) EPON = 1 ZTE C320 EPON 22
