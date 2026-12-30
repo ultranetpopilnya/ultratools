@@ -4517,10 +4517,19 @@ if (btnStartTimeNow) btnStartTimeNow.addEventListener('click', () => {
 
 const btnEndDateNow = document.getElementById('set-end-now-btn');
 if (btnEndDateNow) btnEndDateNow.addEventListener('click', () => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const startInput = document.getElementById('start-date');
     const endInput = document.getElementById('end-date');
-    if (endInput) endInput.value = formatDate(tomorrow);
+    let baseDate;
+
+    if (startInput && startInput.value) {
+        const [y, m, d] = startInput.value.split('-').map(Number);
+        baseDate = new Date(y, m - 1, d);
+    } else {
+        baseDate = new Date();
+    }
+
+    baseDate.setDate(baseDate.getDate() + 1);
+    if (endInput) endInput.value = formatDate(baseDate);
     handleInputAndTimer();
 });
 
@@ -5506,7 +5515,16 @@ document.addEventListener('keydown', (e) => {
     if (e.key === '%') calcPercent();
 
     if (e.key === 'Backspace') calcDelete();
-    if (e.key === 'Escape' || e.key === 'Delete') calcClear();
+    if (e.key === 'Escape') {
+        const histPanel = document.getElementById('calc-history-panel');
+        if (histPanel && histPanel.classList.contains('open')) {
+            calcToggleHistory();
+            return;
+        }
+        calcClear();
+        return;
+    }
+    if (e.key === 'Delete') calcClear();
 });
 
     /* === ПЛАВАЮЧИЙ КАЛЬКУЛЯТОР (ПЕРЕМІЩЕННЯ, ЗАКРІПЛЕННЯ, ДАТИ ЗЛІВА) === */
@@ -5514,12 +5532,65 @@ const CALC_STATE_KEY = 'calcWindowState';
 let isFloatingCalcPinned = false;
 let suppressCalcOutsideClick = false;
 let calcLeftBeforeDates = null;
+let calcDatesAnimTimer = null;
 
 function bringFloatingWindowToFront(targetEl) {
     const qn = document.getElementById('qn-popover');
     const calc = document.getElementById('calc-popover');
     if (qn) qn.style.zIndex = (targetEl === qn) ? '9501' : '9500';
     if (calc) calc.style.zIndex = (targetEl === calc) ? '9501' : '9500';
+}
+
+function suppressFloatingOutsideClicks() {
+    suppressQnOutsideClick = true;
+    suppressCalcOutsideClick = true;
+    setTimeout(() => {
+        suppressQnOutsideClick = false;
+        suppressCalcOutsideClick = false;
+    }, 0);
+}
+
+function getDefaultFloatingPosition(popover, btn, otherPopover, fallbackHeight = 400) {
+    const zoom = getBodyZoom();
+    const rect = btn ? btn.getBoundingClientRect() : { right: 80, top: 200, height: 40 };
+    const popWidth = popover.offsetWidth || 400;
+    const popHeight = popover.offsetHeight || fallbackHeight;
+
+    let rawLeft = (rect.right / zoom) + 14;
+    let rawTop = (rect.top / zoom) + ((rect.height / zoom) / 2) - (popHeight / 2);
+
+    if (otherPopover && otherPopover.classList.contains('active')) {
+        const otherRect = otherPopover.getBoundingClientRect();
+        const otherLeft = !isNaN(parseFloat(otherPopover.style.left)) ? parseFloat(otherPopover.style.left) : (otherRect.left / zoom);
+        const otherTop = !isNaN(parseFloat(otherPopover.style.top)) ? parseFloat(otherPopover.style.top) : (otherRect.top / zoom);
+        const otherWidth = otherPopover.offsetWidth || (otherRect.width / zoom);
+        const otherHeight = otherPopover.offsetHeight || (otherRect.height / zoom);
+
+        const overlaps =
+            rawLeft < otherLeft + otherWidth &&
+            rawLeft + popWidth > otherLeft &&
+            rawTop < otherTop + otherHeight &&
+            rawTop + popHeight > otherTop;
+
+        if (overlaps) {
+            const maxW = window.innerWidth / zoom;
+            const rightCandidate = otherLeft + otherWidth + 14;
+            const leftCandidate = otherLeft - popWidth - 14;
+
+            if (rightCandidate + popWidth <= maxW - 10) {
+                rawLeft = rightCandidate;
+                rawTop = otherTop;
+            } else if (leftCandidate >= 10) {
+                rawLeft = leftCandidate;
+                rawTop = otherTop;
+            } else {
+                rawLeft = otherLeft + 28;
+                rawTop = otherTop + 28;
+            }
+        }
+    }
+
+    return clampFloatingPosition(popover, rawLeft, rawTop);
 }
 
 function getFloatingCalcState() {
@@ -5608,6 +5679,8 @@ function toggleFloatingCalcDates() {
     const oldWidth = popover.offsetWidth;
     const willOpen = !popover.classList.contains('dates-open');
 
+    // Миттєво вимірюємо цільову ширину і позицію без візуального ривка
+    popover.classList.add('no-dates-transition');
     setFloatingCalcDatesUI(willOpen);
     const newWidth = popover.offsetWidth;
 
@@ -5619,10 +5692,22 @@ function toggleFloatingCalcDates() {
         targetLeft = (calcLeftBeforeDates !== null) ? calcLeftBeforeDates : ((oldLeft + oldWidth) - newWidth);
         calcLeftBeforeDates = null;
     }
-
     const pos = clampFloatingPosition(popover, targetLeft, oldTop);
+
+    // Повертаємо поточний стан, щоб запустити синхронну CSS-анімацію
+    setFloatingCalcDatesUI(!willOpen);
+    void popover.offsetWidth;
+    popover.classList.remove('no-dates-transition');
+
+    clearTimeout(calcDatesAnimTimer);
+    popover.classList.add('is-dates-animating');
+    setFloatingCalcDatesUI(willOpen);
     popover.style.left = `${pos.left}px`;
     popover.style.top = `${pos.top}px`;
+
+    calcDatesAnimTimer = setTimeout(() => {
+        popover.classList.remove('is-dates-animating');
+    }, 420);
 
     if (isFloatingCalcPinned) {
         saveFloatingCalcState({ datesOpen: willOpen, left: pos.left, top: pos.top });
@@ -5636,18 +5721,28 @@ function toggleFloatingCalcPin() {
     const nextPinned = !isFloatingCalcPinned;
     setFloatingCalcPinnedUI(nextPinned);
 
-    const zoom = getBodyZoom();
-    const rect = popover.getBoundingClientRect();
-    const left = parseFloat(popover.style.left);
-    const top = parseFloat(popover.style.top);
+    if (nextPinned) {
+        const zoom = getBodyZoom();
+        const rect = popover.getBoundingClientRect();
+        const left = parseFloat(popover.style.left);
+        const top = parseFloat(popover.style.top);
 
-    saveFloatingCalcState({
-        open: true,
-        pinned: nextPinned,
-        datesOpen: popover.classList.contains('dates-open'),
-        left: !isNaN(left) ? left : Math.round(rect.left / zoom),
-        top: !isNaN(top) ? top : Math.round(rect.top / zoom)
-    });
+        saveFloatingCalcState({
+            open: true,
+            pinned: true,
+            datesOpen: popover.classList.contains('dates-open'),
+            left: !isNaN(left) ? left : Math.round(rect.left / zoom),
+            top: !isNaN(top) ? top : Math.round(rect.top / zoom)
+        });
+    } else {
+        saveFloatingCalcState({
+            open: true,
+            pinned: false,
+            datesOpen: popover.classList.contains('dates-open'),
+            left: null,
+            top: null
+        });
+    }
 
     showNotification(
         nextPinned ? 'Калькулятор закріплено на екрані' : 'Калькулятор відкріплено',
@@ -5673,18 +5768,19 @@ function openFloatingCalc(event) {
         return;
     }
 
+    const state = getFloatingCalcState();
     mountCalcToFloating();
     setFloatingCalcDatesUI(false);
+    setFloatingCalcPinnedUI(Boolean(state.pinned));
     calcLeftBeforeDates = null;
     btn?.classList.add('active');
 
-    const zoom = getBodyZoom();
-    const rect = btn ? btn.getBoundingClientRect() : { right: 80, top: 200, height: 40 };
-    const popHeight = popover.offsetHeight || 520;
+    const hasSavedPos = typeof state.left === 'number' && typeof state.top === 'number';
+    const qnPopover = document.getElementById('qn-popover');
 
-    const rawLeft = (rect.right / zoom) + 14;
-    const rawTop = (rect.top / zoom) + ((rect.height / zoom) / 2) - (popHeight / 2);
-    const pos = clampFloatingPosition(popover, rawLeft, rawTop);
+    const pos = hasSavedPos
+        ? clampFloatingPosition(popover, state.left, state.top)
+        : getDefaultFloatingPosition(popover, btn, qnPopover, 520);
 
     popover.style.transition = 'none';
     popover.style.top = `${pos.top}px`;
@@ -5693,16 +5789,35 @@ function openFloatingCalc(event) {
     popover.style.transition = '';
     bringFloatingWindowToFront(popover);
     popover.classList.add('active');
+    saveFloatingCalcState({ open: true });
 }
 
 function closeFloatingCalc() {
     const popover = document.getElementById('calc-popover');
+
+    let posPatch = {};
+    if (isFloatingCalcPinned && popover && popover.classList.contains('dates-open')) {
+        const zoom = getBodyZoom();
+        const rect = popover.getBoundingClientRect();
+        const oldLeft = !isNaN(parseFloat(popover.style.left)) ? parseFloat(popover.style.left) : (rect.left / zoom);
+        const oldTop = !isNaN(parseFloat(popover.style.top)) ? parseFloat(popover.style.top) : (rect.top / zoom);
+        const oldWidth = popover.offsetWidth;
+
+        popover.classList.add('no-dates-transition');
+        setFloatingCalcDatesUI(false);
+        const newWidth = popover.offsetWidth;
+        const targetLeft = (calcLeftBeforeDates !== null) ? calcLeftBeforeDates : ((oldLeft + oldWidth) - newWidth);
+        const clamped = clampFloatingPosition(popover, targetLeft, oldTop);
+        posPatch = { left: clamped.left, top: clamped.top };
+        requestAnimationFrame(() => popover.classList.remove('no-dates-transition'));
+    } else {
+        setFloatingCalcDatesUI(false);
+    }
+
     popover?.classList.remove('active');
     document.getElementById('quick-tool-calc')?.classList.remove('active');
-    setFloatingCalcPinnedUI(false);
-    setFloatingCalcDatesUI(false);
     calcLeftBeforeDates = null;
-    saveFloatingCalcState({ open: false, pinned: false, datesOpen: false });
+    saveFloatingCalcState({ open: false, datesOpen: false, ...posPatch });
     mountCalcToTab();
 }
 
@@ -5715,13 +5830,14 @@ function handleCalcFloatingOnTabSwitch(tabId) {
         if (popover.classList.contains('active')) {
             popover.classList.remove('active');
             calcBtn?.classList.remove('active');
+            if (!isFloatingCalcPinned) saveFloatingCalcState({ open: false });
         }
         mountCalcToTab();
         return;
     }
 
-    if (isFloatingCalcPinned) {
-        const state = getFloatingCalcState();
+    const state = getFloatingCalcState();
+    if (state.open && isFloatingCalcPinned) {
         mountCalcToFloating();
         setFloatingCalcDatesUI(Boolean(state.datesOpen));
 
@@ -5791,8 +5907,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isDraggingCalc) return;
         isDraggingCalc = false;
         calcPopover.classList.remove('is-dragging');
-        suppressCalcOutsideClick = true;
-        setTimeout(() => { suppressCalcOutsideClick = false; }, 0);
+        suppressFloatingOutsideClicks();
     };
 
     window.addEventListener('mouseup', stopCalcDrag);
@@ -5826,8 +5941,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (
             calcPopover.classList.contains('active') &&
             !isFloatingCalcPinned &&
-            !calcPopover.contains(e.target) &&
-            !e.target.closest('#quick-tool-calc')
+            !e.target.closest('#calc-popover, #qn-popover, #quick-tools-dock')
         ) {
             closeFloatingCalc();
         }
@@ -6128,17 +6242,26 @@ function toggleQuickNotesPin() {
     const nextPinned = !isQuickNotesPinned;
     setQuickNotesPinnedUI(nextPinned);
 
-    const zoom = getBodyZoom();
-    const rect = popover.getBoundingClientRect();
-    const left = parseFloat(popover.style.left);
-    const top = parseFloat(popover.style.top);
+    if (nextPinned) {
+        const zoom = getBodyZoom();
+        const rect = popover.getBoundingClientRect();
+        const left = parseFloat(popover.style.left);
+        const top = parseFloat(popover.style.top);
 
-    saveQuickNotesState({
-        open: true,
-        pinned: nextPinned,
-        left: !isNaN(left) ? left : Math.round(rect.left / zoom),
-        top: !isNaN(top) ? top : Math.round(rect.top / zoom)
-    });
+        saveQuickNotesState({
+            open: true,
+            pinned: true,
+            left: !isNaN(left) ? left : Math.round(rect.left / zoom),
+            top: !isNaN(top) ? top : Math.round(rect.top / zoom)
+        });
+    } else {
+        saveQuickNotesState({
+            open: true,
+            pinned: false,
+            left: null,
+            top: null
+        });
+    }
 
     showNotification(
         nextPinned ? 'Швидкі нотатки закріплено на екрані' : 'Швидкі нотатки відкріплено',
@@ -6146,13 +6269,14 @@ function toggleQuickNotesPin() {
     );
 }
 
-// 1. Відкрити вікно праворуч від кнопки на панелі швидких інструментів
+// 1. Відкрити вікно (на збереженому місці або поруч із панеллю/калькулятором)
 function openQuickNotes(event) {
-    event.stopPropagation();
+    if (event) event.stopPropagation();
     clearTimeout(qnCloseTimer);
     
     const popover = document.getElementById('qn-popover');
-    const btn = event.currentTarget;
+    const btn = event?.currentTarget || document.getElementById('quick-tool-notes');
+    if (!popover) return;
 
     resetQuickNoteForm();
 
@@ -6161,19 +6285,19 @@ function openQuickNotes(event) {
         return;
     }
 
+    const state = getQuickNotesState();
     currentActiveQnBtn = btn;
-    btn.classList.add('active');
+    btn?.classList.add('active');
     applyQuickNotesSavedSize(popover);
+    setQuickNotesPinnedUI(Boolean(state.pinned));
     loadQuickNotes();
 
-    const zoom = getBodyZoom();
-    const rect = btn.getBoundingClientRect();
-    const popWidth = popover.offsetWidth || 504;
-    const popHeight = popover.offsetHeight || 360;
+    const hasSavedPos = typeof state.left === 'number' && typeof state.top === 'number';
+    const calcPopover = document.getElementById('calc-popover');
 
-    const rawLeft = (rect.right / zoom) + 14;
-    const rawTop = (rect.top / zoom) + ((rect.height / zoom) / 2) - (popHeight / 2);
-    const pos = clampFloatingPosition(popover, rawLeft, rawTop);
+    const pos = hasSavedPos
+        ? clampFloatingPosition(popover, state.left, state.top)
+        : getDefaultFloatingPosition(popover, btn, calcPopover, 360);
 
     popover.style.transition = 'none';
     popover.style.top = `${pos.top}px`;
@@ -6182,6 +6306,7 @@ function openQuickNotes(event) {
     popover.style.transition = '';
     if (typeof bringFloatingWindowToFront === 'function') bringFloatingWindowToFront(popover);
     popover.classList.add('active');
+    saveQuickNotesState({ open: true });
 
     setTimeout(() => document.getElementById('qn-input')?.focus(), 100);
 }
@@ -6191,15 +6316,10 @@ function closeQuickNotes() {
     clearTimeout(qnCloseTimer);
     document.getElementById('qn-popover')?.classList.remove('active');
     document.getElementById('quick-tool-notes')?.classList.remove('active');
-    setQuickNotesPinnedUI(false);
-    saveQuickNotesState({ open: false, pinned: false });
+    saveQuickNotesState({ open: false });
     currentActiveQnBtn = null;
     resetQuickNoteForm();
 }
-
-document.getElementById('qn-popover')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-});
 
 // 4. Робота з даними
 function loadQuickNotes() {
@@ -6251,6 +6371,17 @@ document.getElementById('qn-input')?.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         addQuickNote();
+    }
+});
+
+document.getElementById('qn-popover')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    if (editingNoteIndex > -1) {
+        resetQuickNoteForm();
+        showNotification('Редагування скасовано', 'info');
+    } else if (!isQuickNotesPinned) {
+        closeQuickNotes();
     }
 });
 
@@ -6531,8 +6662,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!isDraggingQn) return;
             isDraggingQn = false;
             qnPopover.classList.remove('is-dragging');
-            suppressQnOutsideClick = true;
-            setTimeout(() => { suppressQnOutsideClick = false; }, 0);
+            suppressFloatingOutsideClicks();
 
             if (isQuickNotesPinned) {
                 saveQuickNotesState({
@@ -6540,8 +6670,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     top: parseFloat(qnPopover.style.top)
                 });
             }
-        };
-        
+        };        
 
         window.addEventListener('mouseup', stopQnDrag);
         window.addEventListener('blur', stopQnDrag);
@@ -6596,8 +6725,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!isResizingQn) return;
                 isResizingQn = false;
                 qnPopover.classList.remove('is-resizing');
-                suppressQnOutsideClick = true;
-                setTimeout(() => { suppressQnOutsideClick = false; }, 0);
+                suppressFloatingOutsideClicks();
 
                 saveQuickNotesState({
                     width: qnPopover.offsetWidth,
@@ -6662,14 +6790,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Закриття поп-апу по кліку поза ним (тільки якщо не закріплений)
     document.addEventListener('click', (e) => {
-        if (suppressQnOutsideClick) return;
+        if (suppressQnOutsideClick || !e.target.isConnected) return;
         const popover = document.getElementById('qn-popover');
         if (
             popover &&
             popover.classList.contains('active') &&
             !isQuickNotesPinned &&
-            !popover.contains(e.target) &&
-            !e.target.closest('#quick-tool-notes')
+            !e.target.closest('#qn-popover, #calc-popover, #quick-tools-dock')
         ) {
             closeQuickNotes();
         }

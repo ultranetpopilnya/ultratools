@@ -713,36 +713,89 @@ a:focus-visible,
     justify-content: center;
     width: var(--btn-ghost-icon-size);
     height: var(--btn-ghost-icon-size);
-    margin-right: 8px;
+    margin-right: 6px;
     flex-shrink: 0;
     overflow: hidden;
     font-size: var(--btn-ghost-icon-size);
     line-height: 1;
     color: var(--text-color);
     opacity: 0.45;
+    transform: scale(1);
     transition:
-        width 0.25s ease,
-        margin-right 0.25s ease,
-        opacity 0.22s ease,
-        color 0.22s ease;
+        width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-right 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        color 0.2s ease,
+        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.qn-header:hover .floating-drag-icon,
-.calc-popover .calc-header-row:hover .floating-drag-icon {
-    opacity: 0.85;
+.floating-drag-icon i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    line-height: 1;
+    transform-origin: center;
+    will-change: transform, opacity;
 }
 
+/* Прихована іконка до відкриття вікна */
+.qn-popover:not(.active) .floating-drag-icon i,
+.calc-popover:not(.active) .floating-drag-icon i {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.45);
+    transition:
+        transform 0.16s ease-in,
+        opacity 0.14s ease-in;
+}
+
+/* Плавна поява іконки при відкритті вікна або відкріпленні */
+.qn-popover.active:not(.is-pinned) .floating-drag-icon i,
+.calc-popover.active:not(.is-pinned) .floating-drag-icon i {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    transition:
+        transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s,
+        opacity 0.24s ease 0.08s;
+}
+
+/* Ховер по шапці */
+.qn-popover:not(.is-pinned) .qn-header:hover .floating-drag-icon,
+.calc-popover:not(.is-pinned) .calc-header-row:hover .floating-drag-icon {
+    opacity: 0.9;
+    transform: scale(1.12);
+}
+
+/* Перетягування: легкий тактильний «хват» і акцентний колір */
 .qn-popover.is-dragging .floating-drag-icon,
 .calc-popover.is-dragging .floating-drag-icon {
     opacity: 1;
     color: rgb(var(--fx-rgb));
+    transform: scale(0.9);
 }
 
+/* Закріплений стан: спочатку зникає сама іконка, потім плавно стискається місце під неї */
 .qn-popover.is-pinned .floating-drag-icon,
 .calc-popover.is-pinned .floating-drag-icon {
     width: 0;
     margin-right: 0;
     opacity: 0;
+    transition:
+        width 0.26s cubic-bezier(0.4, 0, 0.2, 1) 0.06s,
+        margin-right 0.26s cubic-bezier(0.4, 0, 0.2, 1) 0.06s,
+        opacity 0.18s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.qn-popover.is-pinned .floating-drag-icon i,
+.calc-popover.is-pinned .floating-drag-icon i {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.45);
+    transition:
+        transform 0.16s ease-in,
+        opacity 0.14s ease-in;
 }
 
 /* ================================================================
@@ -6058,16 +6111,17 @@ body.dark .hist-close-btn {
     position: fixed;
     width: max-content;
     max-width: calc(100vw - 20px);
-    padding: 14px;
+    padding: 8px;
     z-index: 9500;
     display: flex;
 
-    background-color: rgba(255, 255, 255, 0.85);
+    background-color: var(--card-bg);
+    background-image: var(--reflection-top);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    border-radius: 12px;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-float);
 
     transform-origin: center center;
     opacity: 0;
@@ -6081,9 +6135,7 @@ body.dark .hist-close-btn {
 }
 
 body.dark .calc-popover {
-    background-color: rgba(36, 37, 41, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+    background-image: none;
 }
 
 .calc-popover.active {
@@ -6098,24 +6150,92 @@ body.dark .calc-popover {
     transition: none;
 }
 
+/* Плавне розкриття калькулятора дат */
+.calc-popover.is-dates-animating {
+    transition:
+        left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease,
+        opacity 0.3s cubic-bezier(0.34, 1.2, 0.64, 1),
+        visibility 0.3s cubic-bezier(0.34, 1.2, 0.64, 1),
+        transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
 .calc-popover .calc-flex-wrapper {
     flex-wrap: nowrap;
     align-items: flex-start;
+    gap: 0;
 }
 
 .calc-popover .date-calc-column {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     text-align: center;
+    width: 0;
+    height: 0;
+    margin-right: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-right 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        visibility 0.38s,
+        height 0s 0.38s;
 }
 
 .calc-popover.dates-open .date-calc-column {
-    display: flex;
-    animation: calcDatesSlideIn 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+    width: 410px;
+    height: auto;
+    margin-right: 14px;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+        width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-right 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.26s ease 0.04s,
+        visibility 0.38s,
+        height 0s 0s;
 }
 
-@keyframes calcDatesSlideIn {
-    from { opacity: 0; transform: translateX(16px); }
-    to   { opacity: 1; transform: translateX(0); }
+/* Каскадна поява 3 карток дат (у стилі бічних пігулок сайту) */
+.calc-popover .date-calc-column > * {
+    flex-shrink: 0;
+    opacity: 0;
+    transform: translateX(22px) scale(0.96);
+    transform-origin: right center;
+    will-change: transform, opacity;
+    transition:
+        opacity 0.18s ease-in,
+        transform 0.2s ease-in;
+}
+
+.calc-popover.dates-open .date-calc-column > * {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    transition:
+        opacity 0.32s ease,
+        transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+.calc-popover.dates-open .date-calc-column > :nth-child(1) { transition-delay: 0.05s; }
+.calc-popover.dates-open .date-calc-column > :nth-child(2) { transition-delay: 0.10s; }
+.calc-popover.dates-open .date-calc-column > :nth-child(3) { transition-delay: 0.15s; }
+
+/* Миттєве перемикання без анімації для точного вимірювання ширини / F5 */
+.calc-popover.no-dates-transition,
+.calc-popover.no-dates-transition .date-calc-column,
+.calc-popover.no-dates-transition .date-calc-column > *,
+.calc-popover.no-transition .date-calc-column,
+.calc-popover.no-transition .date-calc-column > * {
+    transition: none !important;
 }
 
 .calc-popover .win11-calc {
