@@ -6125,6 +6125,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
     const dock = document.getElementById('quick-tools-dock');
+    const panel = document.getElementById('quick-tools-panel');
     const toggleBtn = document.getElementById('quick-tools-toggle');
     const notesBtn = document.getElementById('quick-tool-notes');
     const calcBtn = document.getElementById('quick-tool-calc');
@@ -6134,7 +6135,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Відновлюємо стан (відкрита/закрита) без ривка при завантаженні
     if (localStorage.getItem('quickToolsOpen') === 'true') {
         dock.classList.add('no-transition', 'open');
-        const panel = document.getElementById('quick-tools-panel');
         if (panel) panel.classList.add('no-transition');
         requestAnimationFrame(() => {
             dock.classList.remove('no-transition');
@@ -6147,6 +6147,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const isOpen = dock.classList.toggle('open');
         localStorage.setItem('quickToolsOpen', isOpen);
     });
+
+    if (panel) {
+        panel.addEventListener('click', (e) => {
+            if (!dock.classList.contains('open')) {
+                e.stopPropagation();
+                const isOpen = dock.classList.toggle('open');
+                localStorage.setItem('quickToolsOpen', isOpen);
+            }
+        });
+    }
 
     if (notesBtn) {
         notesBtn.addEventListener('click', (e) => openQuickNotes(e));
@@ -6977,7 +6987,7 @@ function checkEmptyTemplatesState() {
 }
 
 // =========================================================================
-// === БЕЗЛІМІТНИЙ ДЕТЕКТОР ОНОВЛЕНЬ (ЧЕРЕЗ HEADERS СЕРВЕРА) ===
+// === БЕЗЛІМІТНИЙ ДЕТЕКТОР ОНОВЛЕНЬ (HEADERS + ПЕРЕВІРКА ХЕШУ ВМІСТУ) ===
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
     const statusBtn = document.getElementById('site-status-btn');
@@ -6993,10 +7003,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let baselineStamp = 0;   // найновіший Last-Modified на момент завантаження
-    let newerHits = 0;       // скільки перевірок поспіль бачили новішу версію
+    let baselineHash = '';   // хеш вмісту HTML + CSS + JS поточної вкладки
+    let newerHits = 0;       // скільки перевірок поспіль бачили реальну нову версію
+    let lastVerifiedSameStamp = 0;
     let initialBuildTime = '';
     let isUpdateReady = false;
     let pollTimer = null;
+
+    function hashText(str) {
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b9;
+        for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ c, 0x01000193);
+            h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+        }
+        return (h1 >>> 0).toString(16) + ':' + (h2 >>> 0).toString(16);
+    }
+
+    function getWatchedUrls() {
+        const pageUrl = window.location.href.split('#')[0];
+        const assets = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]'))
+            .map(el => el.src || el.href)
+            .filter(u => u && u.startsWith(window.location.origin) && !/\.txt(\?|$)/i.test(u));
+        return Array.from(new Set([pageUrl, ...assets]));
+    }
+
+    function getMaxLastModified(responses) {
+        const stamps = responses
+            .map(r => new Date(r.headers.get('last-modified') || '').getTime())
+            .filter(t => !isNaN(t));
+        return stamps.length ? Math.max(...stamps) : 0;
+    }
 
     // === ЗРУЧНЕ ФОРМАТУВАННЯ ДАТИ (БЕЗ СЕКУНД) ===
     function formatBuildDate(dateStr) {
@@ -7005,47 +7043,35 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isNaN(d.getTime())) return '';
 
         const now = new Date();
-        // Лише години та хвилини
-        const time = d.toLocaleTimeString('uk-UA', { 
-            hour: '2-digit', 
-            minute: '2-digit' 
+        const time = d.toLocaleTimeString('uk-UA', {
+            hour: '2-digit',
+            minute: '2-digit'
         });
 
-        // Якщо збірка сьогодні
         if (d.toDateString() === now.toDateString()) {
             return `сьогодні о ${time}`;
         }
 
-        // Якщо вчора
         const yesterday = new Date(now);
         yesterday.setDate(now.getDate() - 1);
         if (d.toDateString() === yesterday.toDateString()) {
             return `вчора о ${time}`;
         }
 
-        // Якщо раніше — дата (дд.мм.рррр) та час
-        const datePart = d.toLocaleDateString('uk-UA', { 
-            day: '2-digit', 
-            month: '2-digit', 
-            year: 'numeric' 
+        const datePart = d.toLocaleDateString('uk-UA', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
         });
         return `${datePart} о ${time}`;
     }
 
-        statusBtn.addEventListener('click', async () => {
+    statusBtn.addEventListener('click', async () => {
         if (isUpdateReady) {
-            statusBtn.style.pointerEvents = 'none'; // захист від повторних кліків
+            statusBtn.style.pointerEvents = 'none';
 
             try {
-                // Сама сторінка + всі підключені скрипти та стилі з цього ж сайту
-                const urls = [
-                    window.location.href,
-                    ...Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]'))
-                        .map(el => el.src || el.href)
-                        .filter(u => u.startsWith(window.location.origin) && !/\.txt(\?|$)/i.test(u))
-                ];
-
-                // cache: 'reload' = завантажити з сервера в обхід кешу і оновити кеш
+                const urls = getWatchedUrls();
                 await Promise.all(urls.map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
             } catch (e) {
                 console.warn('Не вдалося оновити кеш перед перезавантаженням:', e);
@@ -7058,20 +7084,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-        async function checkServerVersion() {
+    async function initBaseline() {
+        try {
+            const urls = getWatchedUrls();
+            const responses = await Promise.all(urls.map(u => fetch(u, { cache: 'force-cache' })));
+            if (responses.some(r => !r.ok)) {
+                scheduleNextCheck(15000);
+                return;
+            }
+
+            const bodies = await Promise.all(responses.map(r => r.text()));
+            baselineHash = hashText(bodies.join('\n/*---*/\n'));
+            baselineStamp = getMaxLastModified(responses);
+
+            const formattedTime = baselineStamp ? formatBuildDate(new Date(baselineStamp).toUTCString()) : '';
+            initialBuildTime = formattedTime;
+            isUpdateReady = false;
+            dot.className = 'site-status-dot status-green';
+            statusBtn.title = formattedTime
+                ? `Сайт оновлено • Збірка від ${formattedTime}`
+                : 'Сайт оновлений до останньої версії';
+
+            scheduleNextCheck(10000);
+        } catch (err) {
+            console.warn("Ініціалізація перевірки версії:", err);
+            scheduleNextCheck(15000);
+        }
+    }
+
+    async function checkServerVersion() {
         if (document.visibilityState !== 'visible') return;
-        if (isUpdateReady) return; // оранжева лишається, доки сторінку не оновлять
+        if (isUpdateReady) return;
+
+        if (!baselineHash) {
+            await initBaseline();
+            return;
+        }
 
         try {
-            // Сторінка + всі скрипти та стилі з цього ж сайту (Firebase CDN та ін. пропускаємо)
-            const watchedUrls = [
-                window.location.pathname,
-                ...Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]'))
-                    .map(el => el.src || el.href)
-                    .filter(u => u.startsWith(window.location.origin) && !/\.txt(\?|$)/i.test(u))
-            ];
-
-            const responses = await Promise.all(watchedUrls.map(u => {
+            const urls = getWatchedUrls();
+            const headResponses = await Promise.all(urls.map(u => {
                 const sep = u.includes('?') ? '&' : '?';
                 return fetch(`${u}${sep}_t=${Date.now()}`, {
                     method: 'HEAD',
@@ -7079,49 +7131,54 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }));
 
-            // Помилка відповіді — просто пробуємо пізніше (раніше тут зупинялись перевірки назавжди)
-            if (responses.some(r => !r.ok)) { scheduleNextCheck(30000); return; }
+            if (headResponses.some(r => !r.ok)) { scheduleNextCheck(30000); return; }
 
-            // Порівнюємо ЛИШЕ Last-Modified (ETag різний на різних вузлах CDN)
-            const stamps = responses
-                .map(r => new Date(r.headers.get('last-modified') || '').getTime())
-                .filter(t => !isNaN(t));
-            if (!stamps.length) { scheduleNextCheck(30000); return; }
+            const headStamp = getMaxLastModified(headResponses);
+if (
+    (baselineStamp && headStamp && headStamp <= baselineStamp) ||
+    (headStamp && headStamp === lastVerifiedSameStamp)
+) {
+    newerHits = 0;
+    scheduleNextCheck(30000);
+    return;
+}
 
-            const currentStamp = Math.max(...stamps);
-            const formattedTime = formatBuildDate(new Date(currentStamp).toUTCString());
+            // Дата змінилась (або відсутня) — перевіряємо реальний вміст файлів
+            const getResponses = await Promise.all(urls.map(u => {
+                const sep = u.includes('?') ? '&' : '?';
+                return fetch(`${u}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+            }));
 
-            // 1. Перший запуск (сторінка тільки завантажилась)
-            if (!baselineStamp) {
-                baselineStamp = currentStamp;
-                initialBuildTime = formattedTime;
-                isUpdateReady = false;
-                dot.className = 'site-status-dot status-green';
-                statusBtn.title = formattedTime
-                    ? `Сайт оновлено • Збірка від ${formattedTime}`
-                    : 'Сайт оновлений до останньої версії';
-                scheduleNextCheck(30000);
-                return;
-            }
+            if (getResponses.some(r => !r.ok)) { scheduleNextCheck(30000); return; }
 
-            // 2. Нова версія: строго новіший час, підтверджений двічі поспіль
-            if (currentStamp > baselineStamp) {
+            const bodies = await Promise.all(getResponses.map(r => r.text()));
+            const currentHash = hashText(bodies.join('\n/*---*/\n'));
+            const currentStamp = getMaxLastModified(getResponses) || headStamp;
+
+            if (currentHash === baselineHash) {
+    lastVerifiedSameStamp = currentStamp || headStamp;
+    newerHits = 0;
+    scheduleNextCheck(30000);
+    return;
+}
+
+            // Вміст реально змінився
+            if (!baselineStamp || !currentStamp || currentStamp >= baselineStamp) {
                 newerHits++;
                 if (newerHits >= 2) {
                     isUpdateReady = true;
                     dot.className = 'site-status-dot status-orange';
+                    const formattedTime = currentStamp ? formatBuildDate(new Date(currentStamp).toUTCString()) : '';
                     const timeStr = formattedTime ? ` (нова збірка від ${formattedTime})` : '';
                     statusBtn.title = `Доступне оновлення!${timeStr}\nНатисніть сюди для оновлення сторінки (F5)`;
-                    return; // далі опитувати не треба
+                    return;
                 }
                 scheduleNextCheck(10000);
                 return;
             }
 
-            // 3. Те саме або старіше (старий вузол CDN) — ігноруємо, крапка не змінюється
             newerHits = 0;
             scheduleNextCheck(30000);
-
         } catch (err) {
             console.warn("Перевірка версії:", err);
             scheduleNextCheck(30000);
@@ -7133,7 +7190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         pollTimer = setTimeout(checkServerVersion, delay);
     }
 
-    setTimeout(checkServerVersion, 1500);
+    setTimeout(initBaseline, 1500);
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkServerVersion();
