@@ -2143,6 +2143,7 @@ body.dark .tab-button:hover:not(.active) {
 .add-tab-menu {
     position: absolute;
     top: calc(100% + 12px);
+    right: 0px;
     min-width: 210px;
     background-color: var(--menu-bg);
     border: 1px solid var(--input-border-color);
