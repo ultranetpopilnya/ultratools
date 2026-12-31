@@ -2020,9 +2020,9 @@ body.dark .tab-button:hover:not(.active) {
 /* --- 2. КНОПКА ЗАКРИТТЯ ВКЛАДКИ (ХРЕСТИК) --- */
 .close-tab-btn {
     position: absolute;
-    right: 14px;
-    width: 22px;
-    height: 22px;
+    right: 12px;
+    width: var(--btn-ghost-sm-size);
+    height: var(--btn-ghost-sm-size);
     border-radius: 50%;
     cursor: pointer;
     padding: 0;
@@ -2043,7 +2043,7 @@ body.dark .tab-button:hover:not(.active) {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 14px;
+    width: var(--btn-ghost-icon-size);
     height: 1.5px;
     background-color: currentColor;
     border-radius: 1px;
@@ -2062,14 +2062,14 @@ body.dark .tab-button:hover:not(.active) {
 .add-tab-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
+    gap: 10px;
+    padding: 7px 12px;
     cursor: pointer;
     border-radius: 8px;
     color: var(--text-color);
     font-size: 13px;
-    font-weight: 500;
-    transition: all 0.2s ease;
+    font-weight: 400;
+    transition: background-color 0.15s ease, color 0.15s ease;
     background-color: transparent;
 }
 
@@ -2143,16 +2143,14 @@ body.dark .tab-button:hover:not(.active) {
 .add-tab-menu {
     position: absolute;
     top: calc(100% + 12px);
-    right: 2px;
     min-width: 210px;
-    background-color: var(--menu-bg); 
+    background-color: var(--menu-bg);
     border: 1px solid var(--input-border-color);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
     padding: 6px;
     z-index: 2000;
-    /* Анімація появи */
-        visibility: hidden;
+    visibility: hidden;
     opacity: 0;
     transform: translateY(-4px);
     pointer-events: none;
@@ -2161,7 +2159,7 @@ body.dark .tab-button:hover:not(.active) {
 
 /* --- ТЕМНА ТЕМА ДЛЯ МЕНЮ --- */
 body.dark .add-tab-menu {
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 2px 10px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
 /* --- КНОПКА-РУЧКА --- */
@@ -6350,7 +6348,7 @@ body.dark #static-clarification-message {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1;
     color: var(--inactive-text);
     transform: translateZ(0);
@@ -6821,10 +6819,10 @@ body .qn-popover .qn-pin-btn.active:active {
 /* Зона введення тексту */
 .qn-input-area {
     flex-shrink: 0;
-    padding: 12px 26px;
+    padding: 12px 16px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     background: transparent;
 }
 
@@ -6879,7 +6877,7 @@ body.dark #qn-input:focus {
 /* Список збережених нотаток */
 .qn-list {
     flex: 1; min-height: 0;
-    padding: 0 calc(26px - var(--scrollbar-corridor)) 26px;
+    padding: 0 0 16px 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -6891,7 +6889,7 @@ body.dark #qn-input:focus {
 .qn-item {
     display: flex;
     align-items: center; 
-    gap: 12px;
+    gap: 8px;
     padding: 8px;
     background: #ffffff;
     border: 1px solid rgba(0, 0, 0, 0.05);
