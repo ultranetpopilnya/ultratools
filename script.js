@@ -5097,7 +5097,7 @@ let calcLastOp = null;
 let calcLastOperand = null;
 
 function fitCalcResultFont(display) {
-    const MAX_SIZE = 36;
+    const MAX_SIZE = display.closest('.calc-popover') ? 28 : 36;
     const MIN_SIZE = 16;
 
     display.style.fontSize = MAX_SIZE + 'px';
@@ -5552,12 +5552,12 @@ function suppressFloatingOutsideClicks() {
 
 function getDefaultFloatingPosition(popover, btn, otherPopover, fallbackHeight = 400) {
     const zoom = getBodyZoom();
-    const rect = btn ? btn.getBoundingClientRect() : { right: 80, top: 200, height: 40 };
+    const rect = btn ? btn.getBoundingClientRect() : { left: 80, right: 120, top: 100, bottom: 140, width: 40, height: 40 };
     const popWidth = popover.offsetWidth || 400;
     const popHeight = popover.offsetHeight || fallbackHeight;
 
-    let rawLeft = (rect.right / zoom) + 14;
-    let rawTop = (rect.top / zoom) + ((rect.height / zoom) / 2) - (popHeight / 2);
+    let rawLeft = (rect.left / zoom) + ((rect.width / zoom) / 2) - (popWidth / 2);
+    let rawTop = (rect.bottom / zoom) + 14;
 
     if (otherPopover && otherPopover.classList.contains('active')) {
         const otherRect = otherPopover.getBoundingClientRect();
@@ -5948,115 +5948,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// === РОЗУМНИЙ ПАРСЕР (ЧИТАЄ ЗНИЗУ ВГОРУ) ===
-    let lastChangelogText = null;
-    function initChangelog() {
-                fetch('changelog.txt?v=' + Date.now(), { cache: 'no-store' })
-            .then(response => {
-                if (!response.ok) throw new Error("Файл не знайдено");
-                return response.text();
-            })
-            .then(text => {
-                if (text === lastChangelogText) return; // нічого не змінилось
-                lastChangelogText = text;
-
-                // 1. Розбиваємо весь текст на рядки
-                const lines = text.split('\n').map(l => l.trim()).filter(l => l);
-                
-                // 2. Групуємо рядки у "блоки версій"
-                let versions = [];
-                let currentVer = null;
-
-                lines.forEach(line => {
-                    // Перевіряємо, чи це заголовок версії (наприклад "v1.0")
-                    if (line.match(/^v\d/i)) {
-                        // Якщо вже збирали попередню версію, зберігаємо її
-                        if (currentVer) versions.push(currentVer);
-                        
-                        // Починаємо нову версію
-                        currentVer = {
-                            title: line,
-                            changes: []
-                        };
-                    } else if (currentVer) {
-                        // Якщо це не заголовок, значить це опис змін — додаємо до поточної версії
-                        currentVer.changes.push(line);
-                    }
-                });
-                // Не забуваємо додати останню версію, яка була в циклі
-                if (currentVer) versions.push(currentVer);
-
-                // === МАГІЯ ТУТ ===
-                // Якщо ви пишете нові версії ВНИЗУ файлу, нам треба перевернути масив,
-                // щоб на сайті найновіша (остання в файлі) стала першою.
-                // versions.reverse(); 
-
-                // 3. Відображення (Рендеринг)
-                const numEl = document.getElementById('ver-number');
-                const dateEl = document.getElementById('ver-date');
-                const listContainer = document.getElementById('ver-list');
-                
-                if (listContainer) listContainer.innerHTML = '';
-                if (dateEl) dateEl.textContent = ''; // Ховаємо дату в шапці
-
-                versions.forEach((ver, index) => {
-                    // Першу (тепер вже найновішу) версію ставимо в заголовок пігулки
-                    if (index === 0) {
-                        if (numEl) numEl.textContent = ver.title;
-                    } else {
-                        // Інші версії відокремлюємо роздільником
-                        const separator = document.createElement('li');
-                        separator.style.display = 'block';
-                        separator.innerHTML = `<div class="history-separator">${ver.title}</div>`;
-                        listContainer.appendChild(separator);
-                    }
-
-                    // Виводимо зміни цієї версії
-                    ver.changes.forEach(changeText => {
-                        const li = document.createElement('li');
-                        li.className = 'log-item';
-
-                        const colonIndex = changeText.indexOf(':');
-                        if (colonIndex > -1) {
-                            const type = changeText.substring(0, colonIndex).trim().toUpperCase();
-                            const desc = changeText.substring(colonIndex + 1).trim();
-
-                            let badgeClass = 'upd';
-                            if (type === 'NEW') badgeClass = 'new';
-                            if (type === 'FIX') badgeClass = 'fix';
-                            if (type === 'DEL') badgeClass = 'fix';
-
-                            li.innerHTML = `
-                                <span class="badge ${badgeClass}">${type}</span>
-                                <span>${desc}</span>
-                            `;
-                        } else {
-    // Додаємо порожній span, щоб текст інструкції змістився вправо (у другу колонку сітки)
-    li.innerHTML = `<span></span><span class="log-sub-description">${changeText}</span>`;
-}
-                        listContainer.appendChild(li);
-                    });
-                });
-            })
-            .catch(err => {
-                                console.warn(err);
-                if (lastChangelogText !== null) return; // не ламаємо вже показаний changelog
-                document.getElementById('ver-number').textContent = "v?.?";
-            });
-    }
-
-
-    document.addEventListener('DOMContentLoaded', initChangelog);
-
 // === КЕРУВАННЯ БОКОВИМИ ПІГУЛКАМИ ===
 document.addEventListener('DOMContentLoaded', () => {
-    const allPills = document.querySelectorAll('.version-pill, .extension-pill');
+    const allPills = document.querySelectorAll('.extension-pill');
 
-    // Створюємо зручну функцію для закриття пігулки + скидання скролу
     const closePill = (pill) => {
         if (pill.classList.contains('is-open')) {
             pill.classList.remove('is-open');
-            // Чекаємо 400мс (поки вікно плавно згортається) і повертаємо скрол на нуль
             setTimeout(() => {
                 pill.scrollTop = 0;
             }, 160);
@@ -6064,33 +5962,21 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     document.addEventListener('click', (e) => {
-        // 1. Шукаємо, чи був клік всередині пігулки взагалі
-        const clickedPill = e.target.closest('.version-pill, .extension-pill');
+        const clickedPill = e.target.closest('.extension-pill');
 
         if (clickedPill) {
-            // Перевіряємо, чи ця пігулка зараз відкрита
             const isOpen = clickedPill.classList.contains('is-open');
-            
-            // Перевіряємо, чи клік припав САМЕ НА ІКОНКУ
-            const clickedIcon = e.target.closest('.version-emoji, .extension-emoji');
+            const clickedIcon = e.target.closest('.extension-emoji');
 
             if (isOpen) {
-                // Якщо пігулка ВЖЕ ВІДКРИТА...
                 if (clickedIcon) {
-                    // ...і ми клікнули по іконці -> ЗАКРИВАЄМО її
                     closePill(clickedPill);
                 }
-                // Якщо клікнули не по іконці (а по тексту, скролу, кнопці) -> нічого не робимо (залишається відкритою)
-                
             } else {
-                // Якщо пігулка БУЛА ЗАКРИТА -> закриваємо всі інші
                 allPills.forEach(p => closePill(p));
-                // Відкриваємо натиснуту
                 clickedPill.classList.add('is-open');
             }
-            
         } else {
-            // 2. Якщо клік був ЗА МЕЖАМИ пігулок (по фону сайту) -> закриваємо всі
             allPills.forEach(p => closePill(p));
         }
     });
@@ -6124,39 +6010,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // ПАНЕЛЬ ШВИДКИХ ІНСТРУМЕНТІВ
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
-    const dock = document.getElementById('quick-tools-dock');
-    const panel = document.getElementById('quick-tools-panel');
-    const toggleBtn = document.getElementById('quick-tools-toggle');
     const notesBtn = document.getElementById('quick-tool-notes');
     const calcBtn = document.getElementById('quick-tool-calc');
-
-    if (!dock || !toggleBtn) return;
-
-    // Відновлюємо стан (відкрита/закрита) без ривка при завантаженні
-    if (localStorage.getItem('quickToolsOpen') === 'true') {
-        dock.classList.add('no-transition', 'open');
-        if (panel) panel.classList.add('no-transition');
-        requestAnimationFrame(() => {
-            dock.classList.remove('no-transition');
-            if (panel) panel.classList.remove('no-transition');
-        });
-    }
-
-    toggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = dock.classList.toggle('open');
-        localStorage.setItem('quickToolsOpen', isOpen);
-    });
-
-    if (panel) {
-        panel.addEventListener('click', (e) => {
-            if (!dock.classList.contains('open')) {
-                e.stopPropagation();
-                const isOpen = dock.classList.toggle('open');
-                localStorage.setItem('quickToolsOpen', isOpen);
-            }
-        });
-    }
 
     if (notesBtn) {
         notesBtn.addEventListener('click', (e) => openQuickNotes(e));
@@ -6817,7 +6672,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // УНІВЕРСАЛЬНИЙ ЕФЕКТ ХВИЛІ (RIPPLE EFFECT)
 // ==========================================
 const RIPPLE_SELECTOR = `
-.quick-tool-btn, .quick-tools-toggle, .config-onu-mode-btn.active, .config-clear-fields-btn, .config-replace-mode-btn, .config-pon-onu-btn,
+.quick-tool-btn, .config-onu-mode-btn.active, .config-clear-fields-btn, .config-replace-mode-btn, .config-pon-onu-btn,
 .config-show-signal-btn, .unified-pill:has(#login-google-btn:not(.auth-hidden)),
 .variant-dropdown-item, .speed-dropdown-item, .add-tab-item,
 .command-item, .sub-command-item, .tab-button, .olt-dropdown-item,
@@ -7375,7 +7230,6 @@ function refreshDataFiles() {
     if (document.visibilityState !== 'visible') return;
     loadCommandsFromFile();
     loadOltConfigs();
-    initChangelog();
 }
 setInterval(refreshDataFiles, 30000); // кожні 30 секунд
 document.addEventListener('visibilitychange', () => {

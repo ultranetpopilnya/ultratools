@@ -60,24 +60,7 @@ try {
 </div>
  
     <div class="side-pills-container"> 
-<div class="version-pill">
-    <!-- Іконка, яка завжди видима -->
-    <img src="images/glass.png" alt="" class="version-emoji">
-    
-    <!-- Прихований контейнер, що виїжджає при наведенні -->
-    <div class="version-content">
-        <div class="version-header">
-            <!-- Додали статичний напис -->
-            <span class="version-title">Історія версій</span>
-            
-            <!-- Номер версії, який підставляє JS -->
-            <span id="ver-number" class="version-number">...</span>
-        </div>
-        
-        <!-- Сюди JS вставить список змін (li) -->
-        <ul id="ver-list" class="version-log"></ul>
-    </div>
-</div>
+
 <!-- ПІГУЛКА РОЗШИРЕННЯ -->
 <div class="extension-pill">
     <!-- Іконка розширення (можете замінити на <img> якщо є своя іконка) -->
@@ -104,23 +87,6 @@ try {
 </div>
 </div>
 
-<!-- === ПАНЕЛЬ ШВИДКИХ ІНСТРУМЕНТІВ === -->
-<div class="quick-tools-dock" id="quick-tools-dock">
-    <div class="quick-tools-panel" id="quick-tools-panel">
-        <button type="button" class="quick-tools-toggle" id="quick-tools-toggle" title="Панель швидких інструментів" aria-label="Панель швидких інструментів">
-            <i class="fa-solid fa-chevron-right"></i>
-        </button>
-
-        <div class="quick-tools-divider" aria-hidden="true"></div>
-
-        <button type="button" class="quick-tool-btn" id="quick-tool-notes" title="Швидкі нотатки" aria-label="Швидкі нотатки">
-            <i class="fa-solid fa-note-sticky"></i>
-        </button>
-        <button type="button" class="quick-tool-btn" id="quick-tool-calc" title="Калькулятор" aria-label="Калькулятор">
-            <i class="fa-solid fa-calculator"></i>
-        </button>
-    </div>
-</div>
 
 <div id="snow-container"></div>	
 	
@@ -130,45 +96,59 @@ try {
         <span class="isp-e-color-i" style="color: #ffcf00;">I</span><span class="isp-e-color-s" style="color: #00c100;">S</span><span class="isp-e-color-p" style="color: #00d4ff;">P</span> Energy
     </h1>
     
-    <div class="main-content-wrapper"> 
-    <div class="tabs"> 
-    <!-- 1. Генератор логінів -->
-    <div class="tab-button" data-tab="login-generator">
-        <i class="fa-solid fa-id-card-clip"></i>Генератор логінів
-        <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
-    </div>
+    <div class="main-content-wrapper">
+    <div class="tabs-bar">
+        <div class="tabs">
+            <!-- 1. Генератор логінів -->
+            <div class="tab-button" data-tab="login-generator">
+                <i class="fa-solid fa-id-card-clip"></i>Генератор логінів
+                <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
+            </div>
 
-    <!-- 2. Текстовий простір (перемістили сюди) -->
-    <div class="tab-button" data-tab="text-templates">
-        <i class="fa-solid fa-file-lines"></i>Текстовий простір
-        <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
-    </div>
+            <!-- 2. Текстовий простір -->
+            <div class="tab-button" data-tab="text-templates">
+                <i class="fa-solid fa-file-lines"></i>Текстовий простір
+                <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
+            </div>
 
-    <!-- 3. Калькулятор -->
-    <div class="tab-button" data-tab="date-calculator">
-        <i class="fa-solid fa-calendar-days"></i>Калькулятор
-        <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
-    </div>
+            <!-- 3. Калькулятор -->
+            <div class="tab-button" data-tab="date-calculator">
+                <i class="fa-solid fa-calendar-days"></i>Калькулятор
+                <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
+            </div>
 
-    <!-- 4. Команди -->
-    <div class="tab-button" data-tab="gpon-commands">
-        <i class="fa-solid fa-network-wired"></i>Команди
-        <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
-    </div>
+            <!-- 4. Команди -->
+            <div class="tab-button" data-tab="gpon-commands">
+                <i class="fa-solid fa-network-wired"></i>Команди
+                <span class="close-tab-btn" title="Закрити вкладку"><i class="fa-solid fa-xmark"></i></span>
+            </div>
 
-    <!-- Обгортка для меню ПЛЮС -->
-    <div class="add-tab-wrapper">
-        <button class="add-tab-btn" id="add-tab-btn" title="Додати вкладку інструменту">
-            <i class="fa-solid fa-plus"></i>
-        </button>
-        <div class="add-tab-menu" id="add-tab-menu">
-            <!-- Сюди JS додаватиме вкладки -->
+            <!-- Обгортка для меню ПЛЮС -->
+            <div class="add-tab-wrapper">
+                <button class="add-tab-btn" id="add-tab-btn" title="Додати вкладку інструменту">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+                <div class="add-tab-menu" id="add-tab-menu"></div>
+            </div>
+        </div>
+
+        <!-- === ПАНЕЛЬ ШВИДКИХ ІНСТРУМЕНТІВ === -->
+        <div class="quick-tools-dock" id="quick-tools-dock">
+            <div class="quick-tools-panel" id="quick-tools-panel">
+                <button type="button" class="quick-tool-btn" id="quick-tool-notes" title="Швидкі нотатки" aria-label="Швидкі нотатки">
+                    <i class="fa-solid fa-note-sticky"></i>
+                </button>
+                <button type="button" class="quick-tool-btn" id="quick-tool-calc" title="Калькулятор" aria-label="Калькулятор">
+                    <i class="fa-solid fa-calculator"></i>
+                </button>
+            </div>
+
+            <button type="button" class="site-status-btn" id="site-status-btn" title="Перевірка оновлень...">
+                <span class="site-status-dot status-green" id="site-status-dot"></span>
+            </button>
         </div>
     </div>
-<button type="button" class="site-status-btn" id="site-status-btn" title="Перевірка оновлень...">
-    <span class="site-status-dot status-green" id="site-status-dot"></span>
-</button>
-</div>
+
 
         <div class="tab-content-wrapper"> 
 
