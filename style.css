@@ -2531,10 +2531,8 @@ body.dark .moon-icon {
 
 /* --- Панель швидких інструментів (стиль як у .tabs) --- */
 .quick-tools-dock {
-    position: absolute;
-    left: calc(100% + 12px);
-    top: 50%;
-    transform: translateY(-50%);
+    position: relative;
+    margin-left: 12px;
     display: flex;
     align-items: center;
     z-index: 2;
