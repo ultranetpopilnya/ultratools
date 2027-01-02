@@ -5730,6 +5730,9 @@ function toggleFloatingCalcDates() {
     const oldWidth = popover.offsetWidth;
     const willOpen = !popover.classList.contains('dates-open');
 
+        popover.style.right = '';
+    popover.style.left = `${oldLeft}px`;
+
     // Миттєво вимірюємо цільову ширину і позицію без візуального ривка
     popover.classList.add('no-dates-transition');
     setFloatingCalcDatesUI(willOpen);
@@ -5750,13 +5753,23 @@ function toggleFloatingCalcDates() {
     void popover.offsetWidth;
     popover.classList.remove('no-dates-transition');
 
-    clearTimeout(calcDatesAnimTimer);
+        clearTimeout(calcDatesAnimTimer);
     popover.classList.add('is-dates-animating');
     setFloatingCalcDatesUI(willOpen);
-    popover.style.left = `${pos.left}px`;
     popover.style.top = `${pos.top}px`;
 
+    // якщо правий край не рухається, тримаємо вікно саме за нього
+    const oldRight = oldLeft + oldWidth;
+    if (Math.abs(pos.left + newWidth - oldRight) <= 1) {
+        popover.style.left = 'auto';
+        popover.style.right = `${window.innerWidth / zoom - oldRight}px`;
+    } else {
+        popover.style.left = `${pos.left}px`;
+    }
+
     calcDatesAnimTimer = setTimeout(() => {
+        popover.style.right = '';
+        popover.style.left = `${pos.left}px`;
         popover.classList.remove('is-dates-animating');
     }, 420);
 
