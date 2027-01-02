@@ -1006,7 +1006,7 @@ function generateLogins() {
                     itemNode.innerHTML = `
                         <div class="result-type-badge">${itemData.typeLabel}</div>
                         <span class="login-text">${itemData.login}</span>
-                        <div class="original-name" title="${itemData.originalFullName}">${itemData.originalFullName}</div>
+                        <div class="original-name" title="${escapeHtml(itemData.originalFullName)}">${escapeHtml(itemData.originalFullName)}</div>
                         <div class="actions-wrapper">
                             <button class="regenerate-login-btn" onclick="generateAlternativeLogin(this)" title="Згенерувати наступний варіант">
                                 <i class="fas fa-sync-alt"></i>
@@ -1468,8 +1468,8 @@ function loadCommandsFromFile() {
                 subDiv.className = 'sub-command-item';
                 
                 subDiv.innerHTML = `
-                    <span class="command-text" style="font-family: 'Fira Code', monospace; font-weight: 600;">${subItem.command}</span>
-                    <span class="command-description" style="font-size: 0.9em; color: #888;">${subItem.description}</span>
+                    <span class="command-text" style="font-family: 'Fira Code', monospace; font-weight: 600;">${escapeHtml(subItem.command)}</span>
+                    <span class="command-description" style="font-size: 0.9em; color: #888;">${escapeHtml(subItem.description)}</span>
                 `;
                 
                 subDiv.addEventListener('click', (e) => {
@@ -3224,11 +3224,11 @@ if (!oltObj) {
             <!-- Ліва колонка: Стандартний пошук -->
             <div class="search-col-left">
                 <div class="search-inputs-row">
-                    <input type="text" class="input-find" placeholder="Що знайти..." value="${savedFind}">
+                    <input type="text" class="input-find" placeholder="Що знайти..." value="${escapeHtml(savedFind)}">
                     <button class="swap-inputs-btn" title="Поміняти місцями">
                         <i class="fa-solid fa-right-left"></i>
                     </button>
-                    <input type="text" class="input-replace" placeholder="Замінити на..." value="${savedReplace}">
+                    <input type="text" class="input-replace" placeholder="Замінити на..." value="${escapeHtml(savedReplace)}">
                 </div>
                 <div class="search-buttons-row">
                 <!-- Кнопка Знайти (Лупа) -->
@@ -4994,11 +4994,14 @@ if (initialTab === 'gpon-commands') {
         audio.play().catch(() => {});
     }
 
-    function ensureDecorations() {
-        const tabs = document.querySelector('.tabs');
-        if (!tabs) return;
-        [['holiday-tree', 'tree'], ['holiday-hat', 'hat']].forEach(([cls, name]) => {
-            if (tabs.querySelector('.' + cls)) return;
+        function ensureDecorations() {
+        [
+            ['holiday-tree', 'tree', '.tabs'],
+            ['holiday-hat', 'hat', '.quick-tools-dock']
+        ].forEach(([cls, name, hostSelector]) => {
+            const host = document.querySelector(hostSelector);
+            if (!host || host.querySelector('.' + cls)) return;
+
             const el = document.createElement('div');
             el.className = 'holiday-deco ' + cls;
             el.setAttribute('aria-hidden', 'true');
@@ -5008,7 +5011,7 @@ if (initialTab === 'gpon-commands') {
             hitbox.addEventListener('mouseenter', () => play(name, el));
 
             el.appendChild(hitbox);
-            tabs.appendChild(el);
+            host.appendChild(el);
         });
     }
 
