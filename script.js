@@ -71,6 +71,7 @@ function updateSyncTimeDisplay(date, status = 'success') {
 function markSyncedNow() {
     if (!currentUser) return; 
     
+    if (!SyncManager.pending) localStorage.removeItem('syncPendingUid');
     const now = new Date();
     localStorage.setItem('lastSyncTime', now.toISOString());
     updateSyncTimeDisplay(now, 'success');
@@ -160,7 +161,8 @@ const SyncManager = {
         // Якщо ми зараз вантажимо дані з хмари - ігноруємо будь-які спроби збереження!
         if (!currentUser || isCloudSyncing) return;
 
-        this.pending = true;
+                this.pending = true;
+        localStorage.setItem('syncPendingUid', currentUser.uid);
         clearTimeout(this.timeout);
 
         // Офлайн: дані вже збережені локально, у хмару підуть, коли з'явиться інтернет
@@ -247,6 +249,31 @@ window.addEventListener('beforeunload', () => {
     }
 });
 
+// Повернулись на давно відкриту вкладку — підтягуємо новіші дані з хмари
+let isCheckingCloud = false;
+
+async function pullIfCloudIsNewer() {
+    if (document.visibilityState !== 'visible' || isCheckingCloud) return;
+    if (!currentUser || isCloudSyncing || SyncManager.pending) return;
+
+    isCheckingCloud = true;
+    try {
+        const snap = await db.collection('users').doc(currentUser.uid).get();
+        const lastSync = Date.parse(localStorage.getItem('lastSyncTime')) || 0;
+        // поки чекали відповідь, могли з'явитися локальні зміни
+        if (!SyncManager.pending && snap.exists && snap.data().updatedAt > lastSync) {
+            await loadUserDataFromCloud();
+        }
+    } catch (e) {
+        console.warn('Не вдалося перевірити хмару:', e);
+    } finally {
+        isCheckingCloud = false;
+    }
+}
+
+window.addEventListener('focus', pullIfCloudIsNewer);
+document.addEventListener('visibilitychange', pullIfCloudIsNewer);
+
 function syncTemplatesToCloud() { SyncManager.trigger(); }
 function syncNotesToCloud() { SyncManager.trigger(); }
 function syncHistoryToCloud() { SyncManager.trigger(); }
@@ -302,7 +329,14 @@ function cleanDuplicates(arr, type) {
 async function loadUserDataFromCloud() {
     if (!currentUser) return;
 
-    isCloudSyncing = true; 
+    // спершу відправляємо локальні зміни, які ще не дійшли до хмари
+    if (!isExplicitLoginAction && localStorage.getItem('syncPendingUid') === currentUser.uid) {
+        SyncManager.pending = true;
+        await SyncManager.flush();
+        return;
+    }
+
+    isCloudSyncing = true;
 
     try {
         const userRef = db.collection('users').doc(currentUser.uid);
@@ -570,6 +604,10 @@ window.changeDeviceType = function(event, deviceName) {
             activeContent.style.setProperty('--local-height', defaultHeight);
                         document.querySelector('.tab-content-wrapper').style.minHeight = '0px';
             
+                        if (tabId === 'text-templates') {
+                activeContent.querySelectorAll('.template-config-bar.active .config-olt-select')
+                    .forEach(el => el._refreshScroll?.());
+            }
             if (tabId === 'gpon-commands') {
                 const commandOutput = document.getElementById('command-output');
                 if (commandOutput && commandOutput.children.length === 0) {
@@ -578,11 +616,6 @@ window.changeDeviceType = function(event, deviceName) {
                 requestAnimationFrame(() => {
                     updateSegmentIndicator(document.querySelector('.segmented-control'), false);
                 });
-
-                if (tabId === 'text-templates') {
-                activeContent.querySelectorAll('.template-config-bar.active .config-olt-select')
-                    .forEach(el => el._refreshScroll?.());
-            }
             }
         }
         if (activeButton) {
@@ -996,6 +1029,7 @@ function generateLogins() {
                         originalNameNode.textContent = itemData.originalFullName;
                         originalNameNode.title = itemData.originalFullName;
                     }
+                    delete itemNode.dataset.overflowCounter; // лічильник попереднього ПІБ
                     for (const key in itemData.dataset) {
                         if (itemNode.dataset[key] !== itemData.dataset[key]) itemNode.dataset[key] = itemData.dataset[key];
                     }
@@ -1723,7 +1757,7 @@ function initDraggableAndResizable(element) {
         // 1️⃣ Швидка перевірка на старому місці (залишаємо навіть якщо залишилась 1 літера)
         if (oldBookmark.lineNumber <= newLines.length) {
             const currentLine = newLines[oldBookmark.lineNumber - 1] || "";
-            if (currentLine.trim() === trimmedOld || currentLine.startsWith(trimmedOld.slice(0, 1))) {
+            if (currentLine.trim() === trimmedOld) {
                 newIndex = oldBookmark.lineNumber - 1;
             }
         }
@@ -1748,6 +1782,11 @@ function initDraggableAndResizable(element) {
             if (bestMatch.index !== -1) {
                 newIndex = bestMatch.index;
             }
+        }
+
+        // рядок відредагували: лишаємо закладку на місці
+        if (newIndex === -1 && (newLines[oldBookmark.lineNumber - 1] || '').startsWith(trimmedOld[0])) {
+            newIndex = oldBookmark.lineNumber - 1;
         }
 
         if (newIndex !== -1) {
@@ -3865,12 +3904,9 @@ function addTemplate() {
                 throw new Error("Некоректний формат файлу");
             }
             
-            // --- 1. ІМПОРТ ШАБЛОНІВ ---
-            const templatesGrid = document.getElementById('templates-grid-wrapper');
-            if (templatesGrid) templatesGrid.innerHTML = ''; 
-            
-            templatesToImport.forEach(template => {
-                if (template) createTemplateField(template); 
+            const existingIds = new Set([...document.querySelectorAll('#templates-grid-wrapper .template-field-group')].map(g => g.dataset.id));
+            templatesToImport.forEach(t => {
+                if (t && !existingIds.has(t.id)) createTemplateField(t);
             });
             
             saveTemplates();
@@ -5530,7 +5566,6 @@ document.addEventListener('keydown', (e) => {
     /* === ПЛАВАЮЧИЙ КАЛЬКУЛЯТОР (ПЕРЕМІЩЕННЯ, ЗАКРІПЛЕННЯ, ДАТИ ЗЛІВА) === */
 const CALC_STATE_KEY = 'calcWindowState';
 let isFloatingCalcPinned = false;
-let suppressCalcOutsideClick = false;
 let calcLeftBeforeDates = null;
 let calcDatesAnimTimer = null;
 
@@ -5541,14 +5576,27 @@ function bringFloatingWindowToFront(targetEl) {
     if (calc) calc.style.zIndex = (targetEl === calc) ? '9501' : '9500';
 }
 
-function suppressFloatingOutsideClicks() {
-    suppressQnOutsideClick = true;
-    suppressCalcOutsideClick = true;
-    setTimeout(() => {
-        suppressQnOutsideClick = false;
-        suppressCalcOutsideClick = false;
-    }, 0);
+// === ЗАКРИТТЯ ПЛАВАЮЧИХ ВІКОН КЛІКОМ ПОЗА НИМИ (єдиний обробник) ===
+const FLOATING_SAFE_SELECTOR = '#qn-popover, #calc-popover, #quick-tools-dock';
+let floatingPressStartedInside = false;
+
+function isInsideFloatingUI(e) {
+    return e.composedPath().some(el => el instanceof Element && el.matches(FLOATING_SAFE_SELECTOR));
 }
+
+document.addEventListener('mousedown', (e) => {
+    floatingPressStartedInside = isInsideFloatingUI(e);
+}, true);
+
+document.addEventListener('click', (e) => {
+    const startedInside = floatingPressStartedInside;
+    floatingPressStartedInside = false;
+    if (startedInside || isInsideFloatingUI(e)) return;
+
+        // Калькулятор кліком повз не закривається, лише хрестиком або кнопкою в доку
+    const notes = document.getElementById('qn-popover');
+    if (notes?.classList.contains('active') && !isQuickNotesPinned) closeQuickNotes();
+}, true);
 
 function getDefaultFloatingPosition(popover, btn, otherPopover, fallbackHeight = 400) {
     const zoom = getBodyZoom();
@@ -5709,7 +5757,7 @@ function toggleFloatingCalcDates() {
         popover.classList.remove('is-dates-animating');
     }, 420);
 
-    if (isFloatingCalcPinned) {
+        if (isFloatingCalcPinned || typeof getFloatingCalcState().left === 'number') {
         saveFloatingCalcState({ datesOpen: willOpen, left: pos.left, top: pos.top });
     }
 }
@@ -5738,9 +5786,7 @@ function toggleFloatingCalcPin() {
         saveFloatingCalcState({
             open: true,
             pinned: false,
-            datesOpen: popover.classList.contains('dates-open'),
-            left: null,
-            top: null
+            datesOpen: popover.classList.contains('dates-open')
         });
     }
 
@@ -5796,7 +5842,7 @@ function closeFloatingCalc() {
     const popover = document.getElementById('calc-popover');
 
     let posPatch = {};
-    if (isFloatingCalcPinned && popover && popover.classList.contains('dates-open')) {
+        if (typeof getFloatingCalcState().left === 'number' && popover && popover.classList.contains('dates-open')) {
         const zoom = getBodyZoom();
         const rect = popover.getBoundingClientRect();
         const oldLeft = !isNaN(parseFloat(popover.style.left)) ? parseFloat(popover.style.left) : (rect.left / zoom);
@@ -5838,7 +5884,8 @@ function handleCalcFloatingOnTabSwitch(tabId) {
 
     const state = getFloatingCalcState();
     if (state.open && isFloatingCalcPinned) {
-        mountCalcToFloating();
+                mountCalcToFloating();
+        setFloatingCalcPinnedUI(true);
         setFloatingCalcDatesUI(Boolean(state.datesOpen));
 
         const hasCoords = typeof state.left === 'number' && typeof state.top === 'number';
@@ -5906,8 +5953,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const stopCalcDrag = () => {
         if (!isDraggingCalc) return;
         isDraggingCalc = false;
-        calcPopover.classList.remove('is-dragging');
-        suppressFloatingOutsideClicks();
+                calcPopover.classList.remove('is-dragging');
+
+        const left = parseFloat(calcPopover.style.left);
+        const top = parseFloat(calcPopover.style.top);
+        // простий клік по шапці без руху не зберігаємо
+        if (left !== dragStartLeft || top !== dragStartTop) {
+            saveFloatingCalcState({ left, top });
+        }
     };
 
     window.addEventListener('mouseup', stopCalcDrag);
@@ -5915,14 +5968,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('resize', () => {
         if (!calcPopover.classList.contains('active')) return;
-        const left = parseFloat(calcPopover.style.left);
-        const top = parseFloat(calcPopover.style.top);
+                const saved = getFloatingCalcState();
+        const left = saved.left ?? parseFloat(calcPopover.style.left);
+        const top = saved.top ?? parseFloat(calcPopover.style.top);
         if (isNaN(left) || isNaN(top)) return;
 
         const pos = clampFloatingPosition(calcPopover, left, top);
         calcPopover.style.left = `${pos.left}px`;
         calcPopover.style.top = `${pos.top}px`;
-        if (isFloatingCalcPinned) saveFloatingCalcState(pos);
     });
 
     // Відновлення закріпленого калькулятора після F5
@@ -5935,17 +5988,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Закриття по кліку поза вікном (тільки якщо не закріплений)
-    document.addEventListener('click', (e) => {
-        if (suppressCalcOutsideClick || !e.target.isConnected) return;
-        if (
-            calcPopover.classList.contains('active') &&
-            !isFloatingCalcPinned &&
-            !e.target.closest('#calc-popover, #qn-popover, #quick-tools-dock')
-        ) {
-            closeFloatingCalc();
-        }
-    });
 });
 
 // === КЕРУВАННЯ БОКОВИМИ ПІГУЛКАМИ ===
@@ -6026,7 +6068,7 @@ document.addEventListener('DOMContentLoaded', () => {
    ЛОГІКА ШВИДКИХ НОТАТОК (POPOVER) + РЕДАГУВАННЯ
    ========================================= */
 let currentActiveQnBtn = null;
-let editingNoteIndex = -1; // -1 означає "додаємо нову", інакше - індекс нотатки, яку редагуємо
+let editingNoteId = null; // null = додаємо нову
 let qnCloseTimer = null;
 
 const QN_STATE_KEY = 'qnWindowState';
@@ -6035,7 +6077,6 @@ const QN_MAX_WIDTH = 760;
 const QN_MIN_HEIGHT = 280;
 const QN_MAX_HEIGHT = 760;
 let isQuickNotesPinned = false;
-let suppressQnOutsideClick = false;
 
 function getBodyZoom() {
     const z = parseFloat(getComputedStyle(document.body).zoom);
@@ -6122,9 +6163,7 @@ function toggleQuickNotesPin() {
     } else {
         saveQuickNotesState({
             open: true,
-            pinned: false,
-            left: null,
-            top: null
+            pinned: false
         });
     }
 
@@ -6142,8 +6181,6 @@ function openQuickNotes(event) {
     const popover = document.getElementById('qn-popover');
     const btn = event?.currentTarget || document.getElementById('quick-tool-notes');
     if (!popover) return;
-
-    resetQuickNoteForm();
 
     if (popover.classList.contains('active')) {
         closeQuickNotes();
@@ -6183,7 +6220,6 @@ function closeQuickNotes() {
     document.getElementById('quick-tool-notes')?.classList.remove('active');
     saveQuickNotesState({ open: false });
     currentActiveQnBtn = null;
-    resetQuickNoteForm();
 }
 
 // 4. Робота з даними
@@ -6204,11 +6240,11 @@ function addQuickNote() {
         return;
     }
 
-    if (editingNoteIndex > -1) {
-        quickNotesArray[editingNoteIndex].text = text;
-        quickNotesArray[editingNoteIndex].updatedAt = Date.now();
+        const note = editingNoteId && quickNotesArray.find(n => n.id === editingNoteId);
+    if (note) {
+        note.text = text;
+        note.updatedAt = Date.now();
         showNotification("Нотатку оновлено!", 'success');
-        editingNoteIndex = -1;
     } else {
         quickNotesArray.unshift({ id: generateUUID(), text: text, updatedAt: Date.now() });
     }
@@ -6227,7 +6263,7 @@ function resetQuickNoteForm() {
         input.value = '';
         btn.innerHTML = 'Додати';
         btn.classList.remove('is-editing');
-        editingNoteIndex = -1;
+                editingNoteId = null;
     }
 }
 
@@ -6242,7 +6278,7 @@ document.getElementById('qn-input')?.addEventListener('keydown', (e) => {
 document.getElementById('qn-popover')?.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
-    if (editingNoteIndex > -1) {
+        if (editingNoteId) {
         resetQuickNoteForm();
         showNotification('Редагування скасовано', 'info');
     } else if (!isQuickNotesPinned) {
@@ -6279,7 +6315,7 @@ function editQuickNote(index) {
     input.value = quickNotesArray[index].text;
     btn.innerHTML = 'Зберегти';
     btn.classList.add('is-editing');
-    editingNoteIndex = index;
+        editingNoteId = quickNotesArray[index].id;
     input.focus();
 }
 
@@ -6291,7 +6327,7 @@ function deleteQuickNote(index) {
 
     if (confirm("Видалити цю нотатку назавжди?")) {
         // Просто видаляємо з масиву
-        quickNotesArray.splice(index, 1);
+                const [removed] = quickNotesArray.splice(index, 1);
         
         // Перезаписуємо локальний кеш
         localStorage.setItem('quickNotesData', JSON.stringify(quickNotesArray));
@@ -6299,11 +6335,7 @@ function deleteQuickNote(index) {
         // Відправляємо новий стан у хмару
         syncNotesToCloud();
         
-        if (editingNoteIndex === index) {
-            resetQuickNoteForm();
-        } else if (editingNoteIndex > index) {
-            editingNoteIndex--;
-        }
+                if (removed.id === editingNoteId) resetQuickNoteForm();
         renderQuickNotes();
     }
 }
@@ -6527,13 +6559,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!isDraggingQn) return;
             isDraggingQn = false;
             qnPopover.classList.remove('is-dragging');
-            suppressFloatingOutsideClicks();
 
-            if (isQuickNotesPinned) {
-                saveQuickNotesState({
-                    left: parseFloat(qnPopover.style.left),
-                    top: parseFloat(qnPopover.style.top)
-                });
+                        const left = parseFloat(qnPopover.style.left);
+            const top = parseFloat(qnPopover.style.top);
+            if (left !== dragStartLeft || top !== dragStartTop) {
+                saveQuickNotesState({ left, top });
             }
         };        
 
@@ -6590,7 +6620,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!isResizingQn) return;
                 isResizingQn = false;
                 qnPopover.classList.remove('is-resizing');
-                suppressFloatingOutsideClicks();
 
                 saveQuickNotesState({
                     width: qnPopover.offsetWidth,
@@ -6605,25 +6634,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // Корекція розміру та позиції при зміні розміру вікна браузера
         window.addEventListener('resize', () => {
             if (!qnPopover.classList.contains('active')) return;
-            if (qnPopover.classList.contains('has-custom-size')) {
-                const zoom = getBodyZoom();
-                const maxW = window.innerWidth / zoom;
-                const maxH = window.innerHeight / zoom;
-                const clampedW = Math.round(Math.min(Math.max(QN_MIN_WIDTH, qnPopover.offsetWidth), Math.min(QN_MAX_WIDTH, maxW - 20)));
-                const clampedH = Math.round(Math.min(Math.max(QN_MIN_HEIGHT, qnPopover.offsetHeight), Math.min(QN_MAX_HEIGHT, maxH - 20)));
-                qnPopover.style.width = `${clampedW}px`;
-                qnPopover.style.height = `${clampedH}px`;
-                saveQuickNotesState({ width: clampedW, height: clampedH });
-            }
+                        applyQuickNotesSavedSize(qnPopover);
 
-            const left = parseFloat(qnPopover.style.left);
-            const top = parseFloat(qnPopover.style.top);
+            const saved = getQuickNotesState();
+            const left = saved.left ?? parseFloat(qnPopover.style.left);
+            const top = saved.top ?? parseFloat(qnPopover.style.top);
             if (isNaN(left) || isNaN(top)) return;
 
             const pos = clampFloatingPosition(qnPopover, left, top);
             qnPopover.style.left = `${pos.left}px`;
             qnPopover.style.top = `${pos.top}px`;
-            if (isQuickNotesPinned) saveQuickNotesState(pos);
         });
 
         // Відновлення закріплених нотаток після перезавантаження (F5)
@@ -6652,20 +6672,6 @@ document.addEventListener('DOMContentLoaded', () => {
             requestAnimationFrame(() => qnPopover.classList.remove('no-transition'));
         }
     }
-
-    // Закриття поп-апу по кліку поза ним (тільки якщо не закріплений)
-    document.addEventListener('click', (e) => {
-        if (suppressQnOutsideClick || !e.target.isConnected) return;
-        const popover = document.getElementById('qn-popover');
-        if (
-            popover &&
-            popover.classList.contains('active') &&
-            !isQuickNotesPinned &&
-            !e.target.closest('#qn-popover, #calc-popover, #quick-tools-dock')
-        ) {
-            closeQuickNotes();
-        }
-    });
 });
 
 // ==========================================
